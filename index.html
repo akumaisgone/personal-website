@@ -379,26 +379,13 @@
           if (t < 1) asciiDoneNow = false;
 
           // Smooth ease-out alpha
-          let alpha = 1 - Math.pow(1 - t, 3);
+          const alpha = 1 - Math.pow(1 - t, 3);
           let glyph = cell.ch;
 
           // Brief flicker through sparse glyphs before locking into final character
           if (t < 0.55) {
             const idx = (cell.seed + Math.floor(elapsed * 12)) % scrambleGlyphs.length;
             glyph = scrambleGlyphs[idx];
-          }
-
-          // Gently carve/dim the ASCII behind the left-middle text as it pops out
-          if (carveProgress > 0) {
-            const nx = cell.c / cols;
-            const ny = cell.r / rows;
-            const dx = (nx - 0.25) / 0.23;
-            const dy = (ny - 0.5) / 0.14;
-            const d = Math.hypot(dx, dy);
-            if (d < 1.15) {
-              const fade = Math.max(0.08, Math.min(1, (d - 0.45) / 0.7));
-              alpha *= 1 - (1 - fade) * carveProgress;
-            }
           }
 
           const v = Math.round(215 * alpha);
@@ -438,7 +425,6 @@
       }
 
       let startTime = null;
-      let carveProgress = 0;
       let asciiFinished = false;
 
       resize();
@@ -454,7 +440,7 @@
           startDialogue();
         }
 
-        if (!asciiFinished || carveProgress < 1) {
+        if (!asciiFinished) {
           requestAnimationFrame(render);
         }
       }
@@ -692,7 +678,6 @@
       });
 
       function startDialogue() {
-        carveProgress = 1;
         ensureAudio();
         document.getElementById('rpg-dialog').classList.add('active');
         setTimeout(() => typeLine(0), 250);
