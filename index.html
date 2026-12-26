@@ -359,40 +359,10 @@
       let charW = 6;
       let lineH = 10.5;
 
-      function resize() {
-        dpr = window.devicePixelRatio || 1;
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+      let lastElapsed = 0;
 
-        const baseFont = 10;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.font = `${baseFont}px "Courier New", Courier, monospace`;
-        charW = ctx.measureText('&').width;
-        lineH = baseFont * 1.05;
-
-        const naturalW = cols * charW;
-        const naturalH = rows * lineH;
-        const scaleX = width / naturalW;
-        const scaleY = height / naturalH;
-
-        ctx.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, 0, 0);
-        ctx.font = `${baseFont}px "Courier New", Courier, monospace`;
-        ctx.textBaseline = 'top';
-      }
-
-      resize();
-      window.addEventListener('resize', resize);
-
-      let startTime = null;
-      let carveProgress = 0;
-      let asciiFinished = false;
-
-      function render(ts) {
-        if (!startTime) startTime = ts;
-        const elapsed = (ts - startTime) / 1000;
-
+      function drawAsciiFrame(elapsed) {
+        lastElapsed = elapsed;
         ctx.fillStyle = '#050505';
         ctx.fillRect(0, 0, cols * charW, rows * lineH);
 
@@ -436,6 +406,49 @@
           ctx.fillText(glyph, cell.c * charW, cell.r * lineH);
         }
 
+        return asciiDoneNow;
+      }
+
+      function resize() {
+        dpr = window.devicePixelRatio || 1;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const baseFont = 10;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.font = `${baseFont}px "Courier New", Courier, monospace`;
+        charW = ctx.measureText('&').width;
+        lineH = baseFont * 1.05;
+
+        const naturalW = cols * charW;
+        const naturalH = rows * lineH;
+        const scaleX = width / naturalW;
+        const scaleY = height / naturalH;
+
+        ctx.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, 0, 0);
+        ctx.font = `${baseFont}px "Courier New", Courier, monospace`;
+        ctx.textBaseline = 'top';
+
+        // Redraw immediately on resize so fullscreen/window changes never blank the canvas
+        if (startTime !== null) {
+          drawAsciiFrame(lastElapsed);
+        }
+      }
+
+      let startTime = null;
+      let carveProgress = 0;
+      let asciiFinished = false;
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      function render(ts) {
+        if (!startTime) startTime = ts;
+        const elapsed = (ts - startTime) / 1000;
+        const asciiDoneNow = drawAsciiFrame(elapsed);
+
         if (asciiDoneNow && !asciiFinished) {
           asciiFinished = true;
           startDialogue();
@@ -469,10 +482,15 @@
           audioCtx.resume().catch(() => {});
         }
       }
+      // Attempt immediate audio initialization + unlock on any early gesture
+      ensureAudio();
       window.addEventListener('pointerdown', ensureAudio, { passive: true });
+      window.addEventListener('mousedown', ensureAudio, { passive: true });
+      window.addEventListener('touchstart', ensureAudio, { passive: true });
       window.addEventListener('keydown', ensureAudio, { passive: true });
 
       function playTypeBeep() {
+        ensureAudio();
         if (!audioCtx || audioCtx.state !== 'running') return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
