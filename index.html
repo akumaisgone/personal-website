@@ -650,6 +650,7 @@
             document.getElementById('main-page').classList.add('fade-out');
             setTimeout(() => {
               if (subFrame) {
+                asciiPaused = true;
                 subFrame.src = href;
                 subFrame.classList.add('active');
                 setTimeout(() => {
@@ -680,10 +681,16 @@
         mainPage.classList.remove('fade-out');
         mainPage.classList.add('active');
         setSelectedMenu(selectedMenuIdx, false);
+        if (asciiPaused) {
+          asciiPaused = false;
+          requestAnimationFrame(renderAscii);
+        }
         window.focus();
       });
 
+      let asciiPaused = false;
       function renderAscii(ts) {
+        if (asciiPaused) return;
         if (!startTime) startTime = ts;
         const elapsed = (ts - startTime) / 1000;
         const doneNow = drawAsciiFrame(elapsed);
