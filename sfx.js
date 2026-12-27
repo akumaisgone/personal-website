@@ -1,0 +1,169 @@
+(function () {
+  function getHostWindow() {
+    try {
+      if (window.top && window.top.location && window.top.location.origin === window.location.origin) {
+        return window.top;
+      }
+    } catch (_) {}
+    return window;
+  }
+
+  function createLowpassSquareBuffer(ctx, freq, durationSec, gainPeak, glideToFreq) {
+    const sr = ctx.sampleRate || 44100;
+    const length = Math.max(1, Math.floor(sr * durationSec));
+    const buf = ctx.createBuffer(1, length, sr);
+    const data = buf.getChannelData(0);
+
+    // 1-pole low-pass around ~2200Hz to remove harsh high harmonics
+    const dt = 1 / sr;
+    const rc = 1 / (2 * Math.PI * 2200);
+    const alpha = dt / (rc + dt);
+
+    let phase = 0;
+    let lp = 0;
+    const splitSample = Math.floor(sr * 0.045);
+
+    for (let i = 0; i < length; i++) {
+      const f = glideToFreq && i >= splitSample ? glideToFreq : freq;
+      phase += (f / sr);
+      if (phase >= 1) phase -= Math.floor(phase);
+      const sq = phase < 0.5 ? 1 : -1;
+      lp += alpha * (sq - lp);
+
+      const t = i / length;
+      const attack = Math.min(1, i / Math.max(1, Math.floor(sr * 0.003)));
+      const decay = Math.pow(0.015, t);
+      data[i] = lp * gainPeak * attack * decay;
+    }
+    return buf;
+  }
+
+  function buildEngine() {
+    let ctx = null;
+    let masterGain = null;
+    let typeBuf = null;
+    let moveBuf = null;
+    let chimeBuf = null;
+    let keepAliveStarted = false;
+
+    function initCtx() {
+      if (ctx) return true;
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return false;
+      ctx = new AudioCtor();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 1;
+      masterGain.connect(ctx.destination);
+
+      typeBuf = createLowpassSquareBuffer(ctx, 560, 0.05, 0.085, 0);
+      moveBuf = createLowpassSquareBuffer(ctx, 680, 0.042, 0.07, 0);
+      chimeBuf = createLowpassSquareBuffer(ctx, 740, 0.115, 0.09, 980);
+      return true;
+    }
+
+    function startKeepAlive() {
+      if (!ctx || keepAliveStarted || ctx.state !== 'running') return;
+      keepAliveStarted = true;
+      try {
+        // Sub-audible 1s loop prevents mobile OS from suspending the audio hardware between scenes
+        const sr = ctx.sampleRate || 44100;
+        const buf = ctx.createBuffer(1, sr, sr);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = ctx.createGain();
+        g.gain.value = 0.00001;
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start(0);
+      } catch (_) {}
+    }
+
+    function triggerSilentUnlock() {
+      if (!ctx) return;
+      try {
+        const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch (_) {}
+    }
+
+    function ensure() {
+      if (!initCtx()) return;
+      if (ctx.state !== 'running') {
+        triggerSilentUnlock();
+        ctx.resume()
+          .then(() => {
+            if (ctx.state === 'running') startKeepAlive();
+          })
+          .catch(() => {});
+      } else {
+        startKeepAlive();
+      }
+    }
+
+    function playBuffer(buf) {
+      if (!initCtx()) return;
+      if (ctx.state === 'running') {
+        startKeepAlive();
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(masterGain);
+          src.start(0);
+        } catch (_) {}
+        return;
+      }
+      const queuedAt = performance.now();
+      triggerSilentUnlock();
+      ctx.resume()
+        .then(() => {
+          if (ctx.state !== 'running') return;
+          startKeepAlive();
+          if (performance.now() - queuedAt > 110) return;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(masterGain);
+          src.start(0);
+        })
+        .catch(() => {});
+    }
+
+    function attachUnlockers(targetWin) {
+      const events = ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown'];
+      events.forEach((ev) => {
+        targetWin.addEventListener(ev, ensure, { passive: true, capture: true });
+      });
+      targetWin.document.addEventListener('visibilitychange', () => {
+        if (!ctx) return;
+        if (targetWin.document.visibilityState === 'visible') {
+          ensure();
+        }
+      });
+    }
+
+    return {
+      ensure,
+      attachUnlockers,
+      typeBeep: () => playBuffer(typeBuf),
+      moveBeep: () => playBuffer(moveBuf),
+      advanceChime: () => playBuffer(chimeBuf),
+      state: () => (ctx ? ctx.state : 'uninitialized'),
+    };
+  }
+
+  const host = getHostWindow();
+  if (!host.__akumaSfx) {
+    host.__akumaSfx = buildEngine();
+    host.__akumaSfx.attachUnlockers(host);
+    host.__akumaSfx.ensure();
+  }
+  const engine = host.__akumaSfx;
+  if (host !== window) {
+    engine.attachUnlockers(window);
+    engine.ensure();
+  }
+  window.akumaSfx = engine;
+})();

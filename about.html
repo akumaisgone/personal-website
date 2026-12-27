@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>悪魔 :: about me</title>
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        background-color: #000000;
+        color: #ffffff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        overflow: hidden;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      #page-stage {
+        position: fixed;
+        inset: 0;
+        background-color: #000000;
+        container-type: size;
+        opacity: 0;
+        transition: opacity 0.65s ease;
+      }
+      #page-stage.visible {
+        opacity: 1;
+      }
+      #page-stage.fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #page-stage.rotated-cw,
+      #page-stage.rotated-ccw {
+        left: 50%;
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        width: 100dvh;
+        height: 100vw;
+      }
+      #page-stage.rotated-cw {
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+      #page-stage.rotated-ccw {
+        transform: translate(-50%, -50%) rotate(-90deg);
+      }
+      #scene-layer {
+        position: absolute;
+        inset: 0;
+      }
+      #stage {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .home-link {
+        position: absolute;
+        left: clamp(16px, 3.5cqw, 36px);
+        top: clamp(14px, 3.5cqh, 32px);
+        color: #b0b0b0;
+        text-shadow:
+          0 0 6px #000000,
+          0 0 12px #000000,
+          0 0 4px #000000;
+        text-decoration: none;
+        font-size: clamp(8px, 0.95cqw, 12px);
+        transition: color 0.15s ease;
+        z-index: 20;
+      }
+      .home-link:hover {
+        color: #ffffff;
+      }
+      .rpg-dialog {
+        position: absolute;
+        left: 5cqw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(33cqw, 440px);
+        text-align: left;
+        color: #ffffff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(9px, 1.15cqw, 18px);
+        line-height: 2;
+        z-index: 10;
+        pointer-events: none;
+        opacity: 0;
+      }
+      .rpg-dialog.active {
+        opacity: 1;
+      }
+      .rpg-text {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .word-normal {
+        color: #ffffff;
+        text-shadow: none;
+      }
+      .word-red {
+        color: #ff2a2a;
+        text-shadow: none;
+      }
+      .rpg-next-arrow {
+        display: inline-block;
+        margin-left: 8px;
+        font-size: 0.85em;
+        opacity: 0;
+        animation: bounceArrow 0.7s steps(2, start) infinite;
+      }
+      .rpg-next-arrow.visible {
+        opacity: 1;
+      }
+      @keyframes bounceArrow {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(3px);
+        }
+      }
+      .shatter-piece {
+        display: inline-block;
+        transition:
+          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.38s ease;
+        will-change: transform, opacity;
+      }
+      .continue-prompt {
+        display: block;
+        margin-top: clamp(14px, 3cqh, 24px);
+        color: #b8b8b8;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(7px, 0.72cqw, 11px);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        text-shadow: 0 0 8px #000000, 0 0 14px #000000;
+        transition: opacity 0.6s ease;
+      }
+      .continue-prompt.visible {
+        opacity: 1;
+        animation: pulsePrompt 1.8s ease-in-out infinite;
+      }
+      @keyframes pulsePrompt {
+        0%,
+        100% {
+          opacity: 0.95;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      /* Scene 3: Right-side details list */
+      .details-panel {
+        position: absolute;
+        left: 4.5cqw;
+        right: 40cqw;
+        top: 51%;
+        transform: translateY(-50%);
+        max-height: 88cqh;
+        overflow-y: auto;
+        padding-right: 6px;
+        z-index: 15;
+        display: none;
+      }
+      .details-panel.active {
+        display: block;
+      }
+      .details-heading {
+        margin: 0 0 clamp(8px, 1.9cqh, 18px);
+        color: #ffffff;
+        font-size: clamp(8.5px, 1.05cqw, 15px);
+        line-height: 1.8;
+      }
+      .facts-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 1.25cqh, 11px);
+      }
+      .fact-item {
+        color: #dcdcdc;
+        font-size: clamp(7px, 0.85cqw, 12px);
+        line-height: 1.8;
+        opacity: 0;
+        transform: translateY(-10px);
+        transition: opacity 0.45s ease, transform 0.45s ease;
+      }
+      .fact-item.shown {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .word-yellow {
+        color: #ffe14d;
+        text-shadow: none;
+      }
+      .bullet {
+        color: #ffffff;
+        margin-right: 7px;
+      }
+      .details-outro {
+        margin: clamp(12px, 2.6cqh, 22px) 0 0;
+        color: #ffffff;
+        font-size: clamp(7.5px, 0.9cqw, 13px);
+        line-height: 1.95;
+      }
+      .link-btn {
+        display: inline-block;
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-style: italic;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        background: transparent;
+        border: none;
+        padding: 0 2px;
+        font-size: inherit;
+        line-height: inherit;
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .link-btn:hover,
+      .link-btn:focus-visible {
+        color: #8cc8ff;
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="page-stage">
+      <div id="scene-layer">
+        <canvas id="stage"></canvas>
+        <div id="rpg-dialog" class="rpg-dialog" aria-live="polite">
+          <p class="rpg-text"><span id="rpg-output"></span><span id="rpg-arrow" class="rpg-next-arrow">▼</span></p>
+          <div id="continue-prompt" class="continue-prompt">(click anywhere to continue)</div>
+        </div>
+
+        <section id="details-panel" class="details-panel" aria-label="Specific details about akuma">
+          <h2 class="details-heading" id="details-heading"></h2>
+          <ul class="facts-list" id="facts-list">
+            <li class="fact-item"><span class="bullet">&gt;</span>I am <span class="word-yellow">17 Male</span> from <span class="word-yellow">south asia</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>My main programming language is <span class="word-yellow">python</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>I <span class="word-red">LOVE</span> to listen to <span class="word-yellow">soft ambient music</span> and play <span class="word-yellow">chess</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>My fav anime is <span class="word-red">code geass</span> and fav movie <span class="word-red">f**ht club</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>I <span class="word-red">love</span> to stay organised and build cool stuff.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>I play <span class="word-yellow">piano</span> and <span class="word-yellow">chess</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>I have an <span class="word-red">affinity</span> for <span class="word-yellow">nocturnal elegance</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span><span class="word-red">I HATE LAZY PEOPLE</span>.</li>
+            <li class="fact-item"><span class="bullet">&gt;</span>I <span class="word-red">hate</span> <span class="word-yellow">summers</span> (atleast here).</li>
+            <li class="fact-item">
+              <span class="bullet">&gt;</span>I like <span class="word-yellow">taking photos</span> you can see my photos at
+              <a class="link-btn nav-link-btn" href="/photos.html">photo album</a>.
+            </li>
+            <li class="fact-item">
+              <span class="bullet">&gt;</span>I <span class="word-yellow">build cool stuff on my computer</span> you can check them out at
+              <a class="link-btn nav-link-btn" href="/projects.html">projects</a>.
+            </li>
+            <li class="fact-item"><span class="bullet">&gt;</span><span class="word-red">I LOVE JOJOS!!</span></li>
+          </ul>
+          <p class="details-outro" id="details-outro"></p>
+        </section>
+      </div>
+      <a class="home-link" id="home-link" href="/#menu">&lt; home</a>
+    </div>
+
+    <script src="/sfx.js"></script>
+    <script>
+      const stage = document.getElementById('page-stage');
+      const homeLink = document.getElementById('home-link');
+      const outputEl = document.getElementById('rpg-output');
+      const arrowEl = document.getElementById('rpg-arrow');
+      const dialogEl = document.getElementById('rpg-dialog');
+      const continuePrompt = document.getElementById('continue-prompt');
+      const detailsPanel = document.getElementById('details-panel');
+      const detailsHeading = document.getElementById('details-heading');
+      const factsItems = Array.from(document.querySelectorAll('.fact-item'));
+      const detailsOutro = document.getElementById('details-outro');
+
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const scrambleGlyphs = ['.', ':', ';', '+', '*', '#', '%', '@'];
+
+      const scenes = [
+        {
+          lines: ["                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                     ...........:::::...                                                                                        ", "                                                                                                                                                                                                                                                                                    ...:..::::-=-:::-:====-+==+-----=-===-::.                                                                                   ", "                                                                                                                                                                                                                                                                                .   :.:-:------++++++++++==-===++++==--==-:::--.                                                                                ", "                                                                                                                                                                                                                                                                        .         .:-======-==+===++++-+#*++++#***+++===--=-:::::..                                                                             ", "                                                                                                                                                                                                                                                                        .     .:----=========+*+-+**=*+*#*+****++=**++*====+-...::.. .                                                                          ", "                                                                                                                                                                                                                                                                           ..:::=+=-====--===+===::=*+=**+-=+==+#++#*+=#=*=++---.::... ..                                                                       ", "                                                                                                                                                                                                                                                                .      . .::=+--++++*+===-=-*==-=+*+==+%#+%*=***##=%%**+=*+=-===+-:-:..:.:. .. .                                                                ", "                                                                                                                                                                                                                                                                   .    .:-+=-=**+==+**=-::=+===+==+**##%#=***+#@##*++##+#==-==*=++--::  ::. . .                                                                ", "                                                                                                                                                                                                                                                                      .:--:-:-*==-====-:::=+..:-=+##***#+=+-+*#=+*#+*++*#=++=+*++=++==--. .:..:.                                                                ", "                                                                                                                                                                                                                                                                     ..:----=--==:=--=:::=:-+===-**=-+%===+-=*-==-+#*=*%%*=+++:+#=#=*+*--:.:::.-.                                                               ", "                                                                                                                                                                                                                                                               .    ..:-+:=+.--=-=*+=:-=-==:-+%+++:-*+-*+---**=+*+#-:+*#**=+=+**#%=#=%=+=-. ...::                                                               ", "                                                                                                                                                                                                                                      ..                       . ..::=---:=-.+-++#+=:::-:::=++=+#=+:=-==--:=++=*+=%==+#*+-#+-:==%@%*=*++=+-. ...::         .                                                    ", "                                                                                                                                                                                                                                                                 ::-====:==:#-:--+-:+::-:.+*+---+=-===:::---+*=+***=*%*==+=+==:==+%@=+++-*+-:::. ::                                                             ", "                                                                                                                                                                                                                                                     .         .-:-=-:==-+---:+-:+=-:-:.=:=+:-=+:+==.:...::+*+==-:==**+==-+-+::===*@#=-=++-*+-:. .:.                                                            ", "                                                                                                                                                                                                                                                             .---=----+=-+==:=+*=-:-::-:=*=--:--:=:--:-.--:-=+-:=:+--+=+::+-*::---***=+-+*=+#=--. ..                                                            ", "                                                                                                                                                                                                                                                            :-:--=-===+.-+-=:-:-+:--.=+=**=-*+=::::=+=::---+=+--:=:=+++*-+:==*.:--*%*++==+*#=%==:..:  .                                                         ", "                                                                                                                                                                                                                                                    .    .:----=-=-+-=*.==:=+-:=--+::=:=-===:..:--+@%+:.--++=#-:..=*+++=-+:--*:.:+*#%+++-=+#*=#+=:... .                                                         ", "                                                                                                                                                                                                                                                     ...:-::.:--=--=:-+:-::+=-:=:+=:-===+==::=+-=%@@#-..::-=-*:.::--+=*+-::+=-=-:=+*+*=*=-+***+*=-:..                                                           ", "                                                                                                                                                                                                                                                    ...... ....--=::-+==::::+:-:-=::.-=---::--*%@@@@#=:-:-=-:*.::.:::-*+=.:=-=-:-*+=-++---:****=*=--:.                                                          ", "                                                                                                                                                                                                                                              ....:. ..     ..=-=:-=++=-==.:*:.:--::-::-*#*+**==#@@%#+:=:==-:=.----+*:*.-:-:-+=-:=**:+==---#=**+**==:.                                                          ", "                                                                                                                                                                                                                                                           ..::=:--+==-:----#.::=-.:-+#**=#@@@@@@%=+*=-=.-=::+.=---==:+::--::+*=:=-#+=*=-:-*+*+=-++-.   .                                                       ", "                                                                                                                                                                                                                                                            ::--+-=+=:=-+:--+-:.::::+=..:*@%%@@@@@@@#-:+:=-::=:::---:-=....:::=:--=+=:+-=-:=#=+:-+*=-:.                                                         ", "                                                                                                                                                                                                                                                           :-=-+-:-*=:=-=--+=-..-+*--::::..-%@@%%@@@*-:*:+-=:-+:.==-.++:::..=--::+-#=:-:=-+===::==-=-.:  .                                                      ", "                                                                                                                                                                                                                                                        ..:--=-+=:+=:=-=--:-+=-:=+%%=--==+:.:#@@@#@@*:==.+::--::--:-=+=.=.::*:.:---+=-:==-+::=:.==--: ..                                                        ", "                                                                                                                                                                                                                                                        :=+--=-=::-#%#-+--==-=-.-#@@+-----==-:@@@@#@*:*+.----+:+.:=-==-:: ::+.:..=-=::+-=-=:-*.:===::. .                                                        ", "                                                                                                                                                                                                                                                   ...---::::.-=-:*%**+=::=+:=+.:*@@@@@@#--=%#:@@@@@*-+#--*=-.:=:-:+--:*-..-+..:---=::=+:=---=.+:==-:                                                           ", "                                                                                                                                                                                                                                                  .::...  ...::+::=*%=#-:=-=-*=+:+@@@@@@@@@@@@@*@@@@*:=#-===:.-.--+==:#*-::==.-.:=-=-:=---.--=:::+-=-                                                           ", "                                                                                                                                                                                                                                                           .::+*-.==*#+#-=--*++*+:@@@@@@@@@@@@@@@@@@%==#-+#=..:--===:.+@-.:-:.::.----:-:=:.-+:-.-+:=- .                                                         ", "                                                                                                                                                                                                                                                            :-+---.:=#%--::++*=+@:*@@@@@@@@@@@@@@@@@@-##-*#:.:--=-*:-%%::::-...:-:=:-:::-.:+-=:.*=:=-                                                           ", "                                                                                                                                                                                                                                                            :=-:-+-:.:+=*--+=*+=@@-%@@@@@@@@@@@@@@@@@=**-#%---=:=@--%@@@=:=-..::--=:-:==::=:--.:+==-:                                                           ", "                                                                                                                                                                                                                                                     .     ..=::---:=::=#*==++*=@@@*@@@@@@@@@@@@@@@@@@#@=*%=:-=:@*-#%#%@=-:-.::*-+---=-------:.::---.                                                           ", "                                                                                                                                                                                                                                                          ..--=.:-=:+:-:+%@==-==#@@@@%@@@@@@@@@@@@@@@@%@=*%-.:-+-:..:+#*:-=-.---+::---:-=-:=-:--:--:.                                                           ", "                                                                                                                                                                                                                                                       .  .:: ..=+=-=-:-:#%@--==*%@@@@@@@@@@@@@@@@@@@@@%+++-:++---+=:-..:++::--=:-+:--:-:::==+==-==.                                                            ", "                                                                                                                                                                                                                                                   ..  . .:.  ..=+:+---=:=%@###+%@@@@@@@@@@@@@@@@@@*@@@%*#-:*@#=----:%%-.#-::--:-===-=--::=:+:===--.                                                            ", "                                                                                                                                                                                                                                                    .  . ..    :=--+-----*+%@#@%#@@@@@@@@@@@@@@@@@%@@@@@@#*@@=*@@@+-+@%++:::=:---=-..:--=-+==:==+--..                                                           ", "                                                                                                                                                                                                                                                  .......     .==-+===++-**#%@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*@@@@@@@=+=@-:::-+=--....:--+===..--+--:.                                                           ", "                                                                                                                                                                               .                                                                   .  ..      -:+*=----++**%@%@@%@@@@%=+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@%#:--::=----:..:-**+:=:...-===-.          .                                                ", "                                                                                                                                                                                                                                                    .  .    .-:+++-=:=-=*##+@@@@@@@@@@@@@*#*%@@@@@@@@@@@@@@@@@@@@@@@*:=*:::.:::--:-::*+--=:: ::.:--:.                                                           ", "                                                                                                                                                                                                                     ..            .             .  .  . . .---.==-==--==#%*+@@@@@@@@@@@@@@@%@%#@@@@@@@@@@@@@@@@@*=::.::-=-+--:-=:+*=*-:=-. .  .=:=:                                                            ", "                                                                                                                                                                     .                                                      .                         . ..--.  :-=:=-::-==*#*+@@@@@@@@@@@@@@@@@@#@@@@@@@@@@%%%%%+*+++**++==::-:==-=*++:==:..   .:-=-                                                            ", "                                                                                                                                                                     .                                                                          ..   ...:.... :-::==-+::--+=#*+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*=*=--+-:--:-=-=--+-++=+-==:     :.-=:.                                                           ", "                                                                                                                                                               .     .. .:....                                                       .          .     .  ..  :::.=*+==-:-=-:-*%+@@@@@@@@@@@@@@@@@@@@@@@@%#***=======+*+*+====-:+++--==-=-.    :- :-:.                                                           ", "                                                                                                                                                                .     :   ::..                                                                 .      .   ..::---+=+=-..==::=*#@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#==::.::-+=+++:-+=+-. -==-.    .:  .:.:                                                           ", "                                                                                                                                                              .. .....:: ....::..    ..      ...                                           .         ... ....-:=-=======+---+=+*@+@@@@@@@@@@@@@@@@@@@@@@@@@*===--=---:-++--.---:...---:     .-.  .. .                                                           ", "                                                                                                                                                                ...:.:-+=-:---.:.....::. ....                                                ..        .. .-::..:---=+++=--===-=+#+@@@@@@@@@@@@@@@@@%*+=:-::-+=:     .==::---:.  ..::.     ::.     ..              .                                            ", "                                                                                                                                                              :. ..--+*+-...-=---:. ..::.                                    .               ..       . .. ....---=++--:-==+++++=+=:=*##%#%%%#++====--:=-=-=-=+:.:-..--:--:.    ..::                                                                            ", "                                                                                                                                                              .:: :=-=---.-  .:=*++-. :. .                           ..       .           .. .  .   . .     ..:--+*==--.:.:---====#*+=-:-***@+----=--=:-*-.:--:...::=:--..   ....-.                                                                             ", "                                                                                                                                                              .:::-=++==::::  ..:=++=::      .                                          .       ......      ..-=++---=-:--.--:-++%%#**=+-::-:=++*+-+=--=:  :--.  .--=:.        ::                                                                               ", "                                                                                                                                                              -.:-+-=+=..  :.   :...::-:.                                   .   .     . .   .      .   .    .:=*+=:-==------:=+%#%*=*#+*=+-=::++==*=:=-.  .:--::::-.        ...                                                                                 ", "                                                                                                                                                             .+:===++=.     .-.. .:...-=..                                      ...      .       .       ...=-**+====-=----==+*##%*##***++-=+:*-:+++:=.  ..--=--:.                                                                                              ", "                                                                                                                                                        .  ..:*+-  .==.    .=++=-----+==..                            .      .   ..   .. ..           . . :=-++=--:-:--:-:.=**#**+%#*%+==++-===::-=--:  ....:-:                          ..                                                                     ", "                                                                                                                                                   ..    . .:-+:    .--.  . -+====+=:-..       .                               .   .:                   :::==+---:.::.:---=#%**=**%+%#-=+=-=:=-:---:::.      .          . ..                   ..                                                               ", "                                                                                                                                                     .     .=:=:      --    .---. ..::..     ....               .                 .        .         ...:.-+-:=---==--:::=##*+=+*+-#%*+=++:--=:-==+-:  ..                      ...                                                                              ", "                                                                                                                                                     ...:::-::-:.      :.    :--. .::: : .:.   ....                            ..           .    ...:::----=----:-:-=-=+#%*#++-***+#*:=:=.:=-- .:--:                  ... ..:::::::..                                                                           ", "                                                                                                                                                    . ..:::.:--- :.     =:.. .-=-::-...-+++: .     ..                                        .....::----==------:=-=++*##*-+--**++=-=-:-..:=-=.  .:.       ....:::--:----===-:::---::....                                                                       ", "                                                                                                                                                  . .-.:.::-.   ..:     .--...:===-...-:..=...                                         ..::---:------.::-----:.---=*+###==--:.+*==-::.-:::-:=--:-...:::::::----=----::-:-:.::.-:..  :..::                                                                       ", "                                                                                                                                                     :=.:-::.     .:.    .--: :-+=+=--:. .===.                      ..:.::::::---:::.-::----==::--:-==:::...:---:=**%+-:-:---+**+*=:::::::=:-=::...::-::--=--::-::=-:-:.. .:-::::---::....                                                                      ", "                                                                                                                                                   .  .--=-.       .::    .::...=--+=-.   -+--.    .               :.::-::::::-::----+=--:::.:=:-:---:--:::--==-+++*=::-----=++*=-:.:-:.:.:.::--=-:--:-----:----:.::-::==--:-::----:::.. :.                                                                     ", "                                                                                                                                                    ...-.==.  ..     ::    :--.::=+++-  . .==..                  ....::::-:.:..:::-==:=====-=-=-:..-::---:===-+*+++=-...-::-::--==-==---=---:--:::---::::-::--:::-:--:--::::------:. ..-::.                                                                     ", "                                                                                                                                                    .:::::--.  .:      :    =++-.-=+=-     :=-.   .             ::---:-:-----=-:-..:--=-=++=:-.:-::::-:.:-==++++==:-:---=----::-::--:-=--:::..:---.:--=--:.-:-::-=-::.:::::-:::---::.:::-:.                                                                     ", "                                                                                                                                                      ...:--:.   :.     ..  .:-::.-+-.  .  .---. .             :-::--..:.::--:--=--=-=====---:::..:-.:.--=****+=--:::::--::.::...:-:--:::-:.-:-:...:-----===---=::--::..-:--::-::-.. ...::                                                                      ", "                                                                                                                                                    .   ..-:.--.   :.    .-::-::.:.     ...:-:.:..           .:-:--:::---=:----:-====++=:.:. :.:-. ..---=#*#*=+--. :.::::.....:::--::::::..-.::::----:---:.-----::--:..-=----:-: ... ...--                                                                      ", "                                                                                                                                                    :..  ..   ..:-:  ::   .=-=: ..       .::-:. ..          .--:::----:=-::--==-----=-----::..::--:.::..-*+*+--=+-:----:--:---==-=:-=--:-:---=::--:-=-::=::::..:.:-:---=::-:---. ..:.-..:-                                                                      ", "                                                                                                                                                       .  :.       .:::--:-=::--.       :=-:.. .:          .-==-.--:+=+==---:-----:--:...:-::.::-::::-==**++*++*=-.-=+=+=++***++==----::-::=--:.::-:--::-:::-::-::-----:=--:-:.  ...-:::::                                                                      ", "                                                                                                                                                        ..:-=-:.       .=--: .. . ...  .-=--.             .:-=:---+*++-=-:--:::-::.-::.:-:...::-  .---=-:-====--:--=-=++**+#%@@@#+ :::...::..:---:::=:::-----=-::::--::--::-:.   ..:.::..:                                                                      ", "                                                                                                                                                         .:---=-==--------:-..    .   .-=-:.             .:-=-=+=-=-==--:-: : :. ::..::.::.----.::-.  .--=:==:. .----=::==**%@%%*=-..:-:.  :-:--:--::--:------:: :-:-:.::::.: .  ::: .....                                                                      ", "                                                                                                                                                          .:::::======----:..  . .  :=---. .             .-:::+==+=:--:-.:::-.:.:.  ...:-:::-:..:::...:-:::::.==:--=::-=-===***=--.:::-.:.:.:-:.--:---:--=-::-:::---:-:::.  . : :-:....::.                                                                      ", "                                                                                                                                                            ::-.   .:: .   . .    .--:-: ..             .-:-::==-==-::.. ..:-:-::=--:.:::::-::--::. .::::::::=+++**=-:-.-=-+++-==::-:-=::-::-.::---:::---:-===-::---=:-:--:::...:::..::.:.                .                                                     ", "                                                                                                                                                            .-=-.    ...         .:--:....              --::-----::--...::------:::----:::-::.....:...:::-.:-=*++===-=-:=-====-:..-------:-:::::--:--=----::::-:-::----:-:-:.:.::.:..--::                                                                       ", "                                                                                                                                                           ..:==-.      .. .    :-=::-.     :.         ::-.-:::-::. :--:-:=::--::::--::::----::---:-:-::--:-==--.:--:=---=+=..::-::::::::=---::-:-:---:----:-:---:::-.:---.:.::-....:-.:.                                                                       ", "                                                                                                                                                            .:--=:        .:   :==+=-.... ...         .:-::--:---. .:::::-:--:-:..:---::::....::---:--:--.:::---::-::-+==-+-::-:-:-::-:.:-:=---:::--::----:----:..:-:-::-:::=-=: :..-:-:                                                                        ", "                                                                                                                                                             .::+=:         . .:-==+--:.  .         ..:-==---::::.:::=-:.:.:.... .:-:::::.:..--:-..-:-:::::::---:::---=-..==::-:---:::-:-::--:--::--::-:-:-----::::::-::-----:-:.::-::..                                                                        ", "                                                                                                                                                              :=++=.        ..  .-==:..:  .         :::::--:-:.::..-:.:-..::----::.:::.:.. ::--:-:-::--....::::-...:---:.::-:-::-:-::-::-:.:--:-:--::::.:------::---::::-:-::::. :::::.                                                                         ", "                                                                                                                                                              .:++-.       .     .=--:---..      . :---.:::-..:::==---:--:::----::::.:.:::::::.-::.-::--:...:::---------::.:-------:-:.-:.:=-:::.--:-=-::----:-:---::-:::.::::.:.::--.                                                                          ", "                                                                                                                                                               .-=-.              .:-:-:::-.      ::--=--:::. .--:.:.::---:---:....::-:::------::::--::..::-::--=---::-=---:::.---=:-:.::..:-::-=--=-:------:::::-::.--:::::::.:-:--:.                                                                          ", "                                                                                                                                                                :==:.              ...:..:::     .:::--=-=-::::-:::.. :--::::::::----:-:.:-::.:.....:-----:::=---=-..----:::..::-=--.:.--.--:-::-----:-::----:--.:::----:-----:--:-::                                                                           ", "                                                                                                                                                                ..-+:.             : :-::...    .-:::-=----..:..:::.:--:-:: .. .:-::-:. :.::..::::::::::::.:::---:-::.:::-:::::::.::-::...:::---:----:--------:::..:-:-=------:::=--                                                                            ", "                                                                                                                                                                  ..-:.           ::.:--==..   .:-:.---:.::--=:. .::::-:. :...:::.::-..:::::::..::---.::-.::.:------:-:. .:::-:-.:::...-:.-::+--:------:::.::-::-------.:::--::---:                                                                             ", "                                                                                                                                                                   .---:.        ..  ::----:  . :.--::::..:-::. .:::----. .::.:::-.  ...::.. .::.-:.:-.:::::--:::::::--::.---.::::-::.....=.:=:--------:-::.:----:-=--::--. ::=-:-. ..                                                                          ", "                                                                                                                                                                  ..:----.     ..   .:---=-::. .:=---::.-:--...:--::--:::-::. .-::. ::.:::.--:--::-:. ..::--::--:::::--:-:-..:::-:.::.-.:..:::.:-----.--..:-::---:-:::-=-:---::-::.                                                                             ", "                                                                                                                                                                  .:-:::::.  .. .  ..-===-:.::.:-=-=--.-:::..:.::---:-----..:-- .:.::.:.::::.--:--:.:..:--:.----:-:.::-::::-=------:::.::.:=+=-:---::-:--:::::=--:-:-:---:::---:.:                                                                              ", "                                                                                                                                                                 .---=-::-:.      ..=-=-::::::::::=-::----: . ::----:--.  ::-.::....:::.:.:::=:-::::-==-==-.::---:  :-:.:::.:::.:-=--...:..-=---=-:=-=-:..-:-------::---:----..:::                                                                              ", "                                                                                                                                                                .---..---:       .:-:==-:::--:::-:-==:-:--:.-::--:---:.:::-:::.:. .:::::--::::-------+==----:----:::-::::--=:--::.-: .::: .=:----:--::---:-:-=-:=-::-=--:.:-:.   ..                                                                             ", "                                                                                                                                                                ::..:::.        :-::--:::::.-=--:---:::--::-:--:.: ..-..::--:..... ::-::: ::..--:=-===--:.-::-:-:-:.::-:--:-=:-=:::-..:.:-..-:-=---=-:---:-::---..:-=---:-:.:::..::.                                                                            ", "                                                                                                                                                               .::.            :::-::::.---------=:-::.::-: ::--:::::::::--..::::  :::.:::::-:-----:.:::-:::-----:::----.-----::::---..:..:.:-=:--=-------:--:------:-:.:... .-.:-.                                               ......                        ", "                                                                                                                                                               .--...        ::.-::::-.:-:::::-.---::..-::..-:::.:.:--.::.:.:--:::-::..:------=-+--:.:-:::-::--..::::::------:-:::::-::-:..:.::=::------:-----::::.::.:. .....::.:.   .                                       .:...:::     .                    ", "                                                                                                                                                              :-::-::.... ....-=-=--:..::::----::::.:.:::.:--::-::....::.:--.--::::.:...:::.--.==-:::-:.-::-:-::-::::::::-:-::---:--::..:=.-:==::----::=-----=---:. .::..:....::.:.                                         .  .:.   ::. .                      ", "                                                                                                                                                             . ::::.:.::::.:-=::----:::-----==--:..::::--:-:.. ::-:  .::::-:::.::.--=-:-:::.-=--------:.-::::--:::::-:-::----::::--=-...::.-.==:---:--:---:---:-:.:...::..::....  .                                       .   .: ..   -:.   .                   ", "                                                                                                                                                              ::..::::-:-=-:----..:::::--:-.-:::: .:::::-:-:.::--::::-..:--:::-:::-----:=:-=+==-::---..:::-:--:::-::-::::-=:::::--::::::-...:-------:---:-:.---:---: ..:::....:   ..                                ..   :.: .=-:     ::.   .                   ", "                                                                                                                                                              .:-::.:.:=------:.::-.--:-::-:-::-:::..-:--..::--:::.::-:.:::::-::..---:::-:-+==:-=-:::. :.:::-:::----:-::.:--:--.-:-....::...::+-----:..::----------.:::.-  ...:.  ::.                               ..: ....::=-      :..  . .                  ", "                                                                                                                                                                 :::.-.:..:..--.:--:---::---...:::-:::.:.:::-::----::: .:.:----:----.--:=+=+++--:::.::.:. ::::.:----:::--:::-::---:.:::::::..::=:--:-=-----:--==--:.::..... ::...  ...                              :.:.-:..==.:      -:. . .:        :         ", "                                                                                                                                                                   .:::.--::....::::--:-===-:...:-=-::.. -:::.-:--:..:-:-:--:::--:::.::+--=-.:-------:.:..:--:-------::::::::::=-=:.--::.:.-..--::--:::------::-=-:::-=..:. .:. :  .. .                             ...::-:==-..      .-.: ... .    .:          ", "                                                                                                                                                                      ::...-:::...:==.---:-------:-:-::-- :::.::...-:.::::-.---:-:: ::=*+==------:::::-:=-----.. ::::---:----::=-:===:=:..::.-=::----::---.-:.:-::--:-:: . ...  .. .:                               .:.....-+:-.      :::: : .   . .:  .        ", "                                                                                                                                                                       ..:-..:...:----:::--:::::.-:-.:-:-::.:::-..--::.:.:::-----:::-:+==---:-----::..::::::-:::-::----::--:.-==----:::..:...:-----:---::-:-:--:---: --:::.  ::  . .:                                - :-.:=--:       .- ...  .  ...            ", "                                                                                                                                                                        .. .::.....-=--:.:--::----::-::-.: .:::::-::.:.:-:::-:::-:.-=::=-::.---:.:::..-:--:----::.:-:::::::-=-=-:-::=:.::....=:=--==:::=--:-:------==-:::::....  . .:.               .       ..      :  :.===::        :. :....  .:.            ", "                                                                                                                                                                            .:...::-=-..:.-: .::---:---::::::-::::.:. --.:::----==-=-:---:=---:::..::.-:.-::--:::-...---::--=-----:.::....:-==--=--::--:-:.:.--:=--:-=-:::-..... .  ..    .                 .. :  :  -. ::=:-:-.      . -.::..... :.            ", "                                                                                                                                                                               ..::-:-..--:.::-::--.:::..:-=-:::....::::::--::-:---===-::---:: ..::. ...----::-:--::::---:--==-::-:=:::::-===----:::::----:-.:.---::=-:-=.-:::.:... ..                      :. .. .:.:..::-:-::..     . .-:::: : ...            ", "                                                                                                                                                                               .:--------:..-::...:---.:---:::-...::::.-:---.::=+=+==----:...:.::::.::.::==--:--...:::--..--:-:.::-.:::--::-:-.:-:-::.---=-:..::.===--::-:--::. ..          ..      . . .   .   . ::::::::----:-..    .. :-.-.:....             ", "                                                                                                                                                                              .-.:------::...:..---:-:.:::--:--.:::::-:---..:-==:==-=::-::---.......:::.-::--:::.:::-.:--:=---::=-:--:----.  . :-----:---:------.:-==---=-:-... . : .:             .  .. ...  .:..:-.--.-:-.:----::.   ...-.:-:::::.            ", "                                                                                                                                                                             .:---:-=--::..::: .:--::.:-:-::.::.-:. .::::-:::-===--:.:::::---::::::-::----..:-:-:---:=---=.:..-::--::--:. .  ..:-:-=-:-:::---:-:----=--:-=:-::... . ..         .   .  ..   :..  .-.:.::.:::.-=--:--. .:. :--=-..-.:    .        ", "                                                                                                                                                                            .:::-:::--:=-::-..:.:::::..::: ::-..:...::::=-:===+=-=-.-:::--: .:::::-.:---::::.:-:---::---::.:::::----:. ...:.  :.::::-:--:-:::-::-==--:::-::...:  ...::..         ...   .  .  .::.:.::-=:-=.:-===:-:--.:======::.:.      .       ", "                                                                                                                                                                           ...-::::::::-::-.....-:--:::::::-:-::::.::::::----==--.:::::::-:.::::.:--::-:-:..--:::--::--::.:..==---:. .  ...  ...:-:::--:---:::-:--:..-:::-::::...:. :-..          .  .    ::-...---::-+::=-:=::--.-::--: .:--:::..:   . .       ", "                                                                                                                                                                          .:...:.::-.--:::..:.:---:-:::::: :...:..::..:.:-=-=-: .::-::-.:...::-:::.:.:....::..::--:--::.-=.=-:-::  ...        ..:-:.:--:---.:::----:-:.:-::::. ......-:          .. .::.:--===-==---::-.-=-===-- -.=+=.   .=:..:-  .....        ", "                                                                                                                                                                         .:..::.::-.:::...:::..:-:::-:-.: ....: :::.  :------:.:::-:.:... ...:. .:..:::::--:::--::-:.=-:.-=:::...:.....        .:.-.-:::--:. :::.:-::.:---:::. ..  ..::.   ...   .:.....---=--==-====--=:-=::--:-:---.     -:.-.:   .       :   ", "                                                                                                                                                                        .:.:-:.. .:-:::..:-::..:...-=::::::-::-:::-----==-=:..:-:-:.:.::::::::::.::::::=::::.:::--:-:.::=:-:.:...    .         :::---.-:::--:------::::::.---: ......:-:.  :..  :: .  .. .:-.-=---.:-=++=+= ::  .:=:::     .:.:::   .     :     ", "                                                                                                                                                                       .::...::..:-.--: .... ::.::.:::=:-:-:.:.:.   -====:  ::::::::-:::. :: .. .:.:.::-.::-::---:.:--:::. .     .    .        .:-::-:.:---:-=-:---------:---:: .:..: -:.. ::-:-==:--.   .:.:--.:::+*++*=-.     .===-:      -::::  . .:  .      ", "                                                                                                                                                                      :-:.:-:...-.:.:.. .. . ::::.:. :--:.:::.. . .::=--:..:  :..  . ::..:::::::::::-::--------+-:=+:-.:.                      ..----:::==::--:::-=--..::::.-=.  :-:. .:.-:::.--.:.::..  :.---==:==*+=*==..    ::-=--.      :-.:-...           .", "                                                                                                                                                                    ..:::--:...:..:.... :.... .:.--:::-:-:. ..::-..:==-.:..  ....  .-:.---:-.:::::-::---=:=--==--::::.                 .      ..::-.:.----=------:-:.::-:---::-...-   :::--:-:-::-.++=:.:.::-++=++**==: ...: .=--=--=:       -.:-.:    .    ..  ", "                                                                                                                                                                   ...--:::::::.... ::...:::. .:-:.:::.-:-=:.  .  :--.::-:.:.:...:.:::--:.. ..... .:-:--:=-=-=-.::.                    ..     .:--+---------.-...:::::--::--:-::-:-   :-..:.--:::-=-:=:--.:-=:..:-=++-::..-:.:=:=+=-+:       ::.-.:.  .   .     ", "                                                                                                                                                                  :::.--.::-:+:. . ..:::.:.::.---:::...:::.:.:.::-==::..:.-::.:   :::.:.:.  .:.:.:::::--:-=-=.:.                               .:-==--:::::--:..::=::----=::::...  :  -:  .:.::-----=++:::=+:    .-===-.::::==. :=-+-:        -.=-. .. ..       ", "                                                                                                                                                                 ::::::.:::::-. ..:  ::::::.::-::....::::.. . -+===: ...:.....  .::::-.:..::-:.  ..:-:..--:::   .                              .-=-=--:::-:-:-==--=::--:--:. --:   .: =:    . -=+=-==-=:--+-   .  :=-*+..-:=-. .--=+==.       .---:.:..         ", "                                                                                                                                                               .... ::-----:-. :::..---:-:: ::..:.:.:::::-..:-====:-.::::::..----:...-::.::::...:::::-:--::   ..                               ..--=-:-:--::=--:-:::-:::-...:---:...-:.:    .  :=+++====:::..  .   :=+===--..:::===-==.        .+==-.:.  .:.   :", "                                                                                                                                                               .-...:.:-.::::....:::::::. ::-...::-::.:.. :-=+-==--::.::::.:-:-::.::::......::.--::-:--.:.                                     ..--:---.=------==---------=---:.:-:---=:  .  .  :=**=+==++-::       .==+===:.:.:==+---:..       :=+: :.   ::.:: ", "                                                                                                                                                              :=-.::::--:::. .:::. ...:::::-:......:::::----==:.:::-:::::..:....::----:.  :-:--.:-=-=-:.                                       . .:::---:---:::---::-:-----..:-. :-:-===:   ...  -+=-+++-.=-..  .    .--=-:=-:..-==-::--.     ..:::-.:-.  :-=: .", "                                                                                                                                                             :--:..:-:::-. .::::.:. :.-:..::........::::-:-=---=-:: . ::: ...-.:::.--::::--------=-::                                          . .::==---=-=:.::::=-:---=--::---::-.-==-::    :   :===-:---=-.. :      :--=-=+:.-=---:-:.     .:..:.===:::-:.:.:", "                                                                                                                                                           .-==:..:-:.--:.   .::-:.:::.....:.  : ..... :-=-::::.:.:.-:.... ..::---.. ..:::..-::-:..                                            . .:.=-:.-:::::-------:-=-=-:--:-:-::-==-=::    .  .:-=+--:=+=::...      :-=====-::===-=-..   .  ...--===-::   ..", "                                                                                                                                                          :===--:::-::::.:..  ::::-::::-. .:. ....... .-:.:.::::::::::.::.::...:-------::-.:::::::.                                            .:...::----::.:-::===. .:===--=------=-==----.   .  ..::=::-=--=-...     .--==-===-:=--==:.      .:-=-==..-.    :", "                                                                                                                                                        .-=-::-: :-:..-.....   .  :::-.  :..::......  :=-:::.:. ::::--:.::..... .:----::::--::: ..                                             . ..::.-::-:-:.:---:--.   :--===-=-:--=--=---..  ..  ..:=--:-=-==:..:      ::-+---=====--:-:    ..:-=+-=-:..   ::", "                                                                                                                                                       ..:.:.. .  . ..   .:         .....  ..........:....   .   ..........       .   ........ .                                                 .  ... .... ..::::..      .::.. .::..:::.....          ..:...::...  .     ....:.:::.:..        ..:::.:.    .  .", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                "],
+          focusX: 0.72,
+          focusY: 0.45,
+          text: 'I am honored that your curiosity has led you till here...',
+          type: 'plain',
+        },
+        {
+          lines: ["                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                 ::----::                                                                                       ", "                                                                                                                                                                                                                                                                                                       :-=**#%%@@@@@@@@@@@@@@@@@@@%%#**=-:                                                                      ", "                                                                                                                                                                                                                                                                                               :-=*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=:                                                                 ", "                                                                                                                                                                                                                                                                                        :-=*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=:                                                             ", "                                                                                                                                                                                                                                                                                  :=+#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%+:                                                          ", "                                                                                                                                                                                                                                                                            :=*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=                                                        ", "                                                                                                                                                                                                                                                                      :=#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#-                                                     ", "                                                                                                                                                                                                                                                               :-+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%+:                                                  ", "                                                                                                                                                                                                                                                        :=+*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-                                                ", "                                                                                                                                                                                                                                                  -+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+:                                             ", "                                                                                                                                                                                                                                            :=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-                                           ", "                                                                                                                                                                                                                                        :=%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=                                         ", "                                                                                                                                                                                                                                      =%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                                       ", "                                                                                                                                                                                                                                    =%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*:                                    ", "                                                                                                                                                                                                                                  -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:                                  ", "                                                                                                                                                                                                                                :*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:                                ", "                                                                                                                                                                                                                               =%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*:                              ", "                                                                                                                                                                                                                             -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@##%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                             ", "                                                                                                                                                                                                                           -#@@@@@@@@@@@@@@@@@@@@@@@@@@@*=+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-                           ", "                                                                                                                                                                                                                         -#@@@@@@@@@@@@@@@@@@@@@@@@@@%::*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                          ", "                                                                                                                                                                                                                       :*@@@@@@@@@@@@@@@@@@@@@@@@@@@#:+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:                        ", "                                                                                                                                                                                                                     :*@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-                       ", "                                                                                                                                                                                                                   :#@@@@@@#=#@@@@@@@@@@@@@@@@@@@@%+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=                      ", "                                                                                                                                                                                                                 :*@@@@@%- -%@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                     ", "                                                                                                                                                                                                                +@@@@%*:  -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=                    ", "                                                                                                                                                                                                              :#@@@#-    *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-                   ", "                                                                                                                                                                                                             *@@@=:    -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#                   ", "                                                                                                                                                                                                           =@@%-     :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:                  ", "                                                                                                                                                                                                         -%@#-     :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-                  ", "                                                                                                                                                                                                        *@#:     :*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-                  ", "                                                                                                                                                                                                      :%%-     :*@@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                  ", "                                                                                                                                                                                                     =%=     -#@@@#-:*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%                  ", "                                                                                                                                                                                                    +*:   :+@@%*:  :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:                 ", "                                                                                                                                                                                  :--:            :*=:-+#%#+-     +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=                 ", "                                                                                                                                                                                       -+#%%@@@%@@@@%#+:        :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                 ", "                                                                                                                                                                                                 =-            +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%                 ", "                                                                                                                                                                                                =-           -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:                ", "                                                                                                                                                                                               --          :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                ", "                                                                                                                                                                                              :-          *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                ", "                                                                                                                                                                                              :         +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:               ", "                                                                                                                                                                                                      =%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:               ", "                                                                                                                                                                                                    +@@@@@@@@@#=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=:*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+               ", "                                                                                                                                                                                                  +@@@@@@@@@+:=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*: +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%               ", "                                                                                                                                                                                               -*@@@@@@@%+:  +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-  +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:              ", "                                                                                                                                                                                             +%@@@@@@%=:    *@@@@@@@@@**@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+: :+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@==@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-              ", "                                                                                                                                                                                         :=%@@@@@@#=      :*@@@@@@@@#::%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*:   *@@@@@@@@@%+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#              ", "                                                                                                                                                                                      :=%@@@@%*-          *@@@@@@@%-  =@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#-   :*@@@@@@@@@#+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:             ", "                                                                                                                                                                                   -*@@@%*=:             +@@@@@@@*:   #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=    :*@@@@@@@@@+=%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+             ", "                                                                                                                                                                            ::=+#%%#=:                  -@@@@@@%-    -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@==@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+     :#@@@@@@@@%-:%@@%@@@@%-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#             ", "                                                                                                                                                                           :::                         :%@@@@@#:    #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:     :#@@@@@@@@+ -@@@*%@@@@*-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=            ", "                                                                                                                                                                                                       *@@@@@*    -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-      :%@@@@@@@#: -%@@+%@@@@@+-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:*@@#            ", "                                                                                                                                                                                                      :%@@@@+    +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=       -%@@@@@@@-  -@@@-*@@@%+@=:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@= :%@@+           ", "                                                                                                                                                                                                      +@@@@=   :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+        =@@@@@@@*:  =@@#:=@@@%:+@-:%@@@@@@@@@@@@@@@@@@@@@@@@@@@@##@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:  :%@@-          ", "                                                                                                                                                                                                     :%@@@-   -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+#@@@##@@@@@@@@@@@@@@@@@@@@@@@*:        +@@@@@@%-   =@@*::%@@%- *@- #@@@@@@@@@@@@@@@@@@@@@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=    -%@#:         ", "                                                                                                                                                                                                     +@@%-   =@@@@@@@#+@@@@@@@@@@@@@@@@@@@@@@@@@##@@@#*@@@@@@@@@@@@@@@@@@@@@@@%+-::::--=#@@@@@@#-:::*@@*==*@@@%##@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*      -%@#         ", "                                                                                                                                                                                                    :%@@=   +@@@@@@@+:%@@@@@@@@@@@@@@@@@@@@@@@@%+@@@#=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%@@@*+=-*#-:=@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-        #@*        ", "                                                                                                                                                                                                    =@@-   +@@@@@@@+ +@@@@@@@@@@@@@@@@@@@@@@@@@+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%#+=%@@@@@@+:  :=%@+::::*@@*    +*  :#@@@+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+          +@*       ", "                                                                                                                                                                                                    #@+   *@@@@@@@+ -@@@@@@@@@@@@@@@@@@@@@@@@@##@@@@@@@@@@@@@@@#@@@@@@@@@@@@%*=-   =@@@@@@*==+*=*@%=    -%@*-=+=-+#:  -@@@+*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:           -%*      ", "                                                                                                                                                                                                   :%*   #@@@@@@@=  +@@@@@@@@@@@@@@@@@@@@@@@@%*@@@@@@@@@@@@@@%-*@@@@@@@@@@=:      *@@@@@%=%%= :#@*:     =@#:     =%+-  =@@*=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=             :**     ", "                                                                                                                                                                                                   =#:  =@@@@@@@=   #@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@%::#@@@@@@@@*:      =%@@@@#- -#::+@@=       *%:      -#: :::*@#-%@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@*                -*    ", "                                                                                                                                                                                                   *=  -@@@@@@@+   :%@@@@@@@@@@@@@@@@@@@@@@@@%@%@@@@@@@@@@@%@+:%@@@@@@#:      -%@@@@*:  -*+#@@%*==--::::%=       -#:    :#@=*@+=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:=@@@@@@@@@@@@@@@@@=                  -   ", "                                                                                                                                                                                                  :+   #@@@@@@*    =@@@@@@@@@@@@@@@@@@@@@@@@@@@:-@@@@@@@@@%:*%-%@@@@@@-     :#@@@#-   :==+%@@%+-=-:::--*#=::----==@+=--:::%+-%#:=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#: -@@@@@@@@@@@@@@@@*                       ", "                                                                                                                                                                                                  ::  :%@@@@@%:    #@@@@@@@@@@@@@@@@%@@@@@@@@@*  -%@@@@@@@%::#=%@@@@@%    :*@@*-   ::=#%@@@@@@@@@@@@@@%%%#*+--::::%=      =#:+@: -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%*  :%@@@@@@@@@@@@@@@-                       ", "                                                                                                                                                                                                      -@@@@@@=    :%@@@@@@@@@@@@@@#:+@@@@@@@@%:  :%@@@@@@#**:+#%@@@@@=  :*%*:  -=**=- -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+-=#+=@=  -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-++  -@@@@@@@@@@@@@@@+                        ", "                                                                                                                                                                                                      +@@@@@*     -@@@@@@@@@@@@@@*  -@@@@@@@@#   =@@@@@@@%:#=-+%@@@@%:-+=:       :=*#@@#*#*+*@@%%@@@@@@@@@@@@@@@@@@@@@@@@%*+#:**   =@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  =-  =@@@@@@@@@@@@@@%-                        ", "                                                                                                                                                                                                      #@@@@%      -@@@@@@@@@@@@@=   :%@@@@@@@=   *@@@@@@@@= ++=%@%+@@*:           :*%+:      *@*      -###*%@@=::::#=-+*%%+::=:#: -@@@@@@@@@@@@@@@@@@@@@@@@@@@%-   -: :#@@@@@@@@@@@@@@#                         ", "                                                                                                                                                                                                      %@@@@+      -@@@@@@@@@@@@%     #@@@@@@%:  :@@@@@@@@@= :#=#@#=@%:           =%+:      :::%@%%*+****+*#-+@#:   =+        -==+:%@@@@@@@@@@@@@@@@@@@@@@@@@@+    :: :%@@@@@@@@@@@@@@@=                         ", "                                                                                                                                                                                                      %@@@#       :%@@@@@@@@@%@*     *@@@@@@*   :@@@%:-%@@= -+-#@*-@*          +#=          :+@@@#-:+%%#-   =@#    :*-==      :--@@@@@@@@@@@@@@@@@@@@@@@@@@%:       +@@@@@@@@@@@@@@@@%:                         ", "                                                                                                                                                                                                      #@@@=        #@@@@@@@@#:#+     -@@@@@@=   -@@@=  *@@= *= -%+:%+       -*+:               -*%@#=:   :::=#:   :+%%+:       =%@@@@@@@@@@@@@@@@@@@@@@@@@+: :=:  -%@@@@@@@@@@@@@@@@@%:                         ", "                                                                                                                                                                                                      *@@@-        =@@@@@@@*  #=      *@@@@@=   -@@+  +@@@==*   +**@*    :-::                      ::-+#%%%%#%%%%@@%**-       -%@@@@@@@@@@@@@@@@@@@@@@@@*: :+-   +@@@@@@@@@@@@@@@@@@@@:                         ", "                                                                                                                                                                                                      =@@#          #@@@@@%:  #+      -@@@@@=   -@%: =@@@@*%-   := +@+:                                   ::::::      :      +@@@@@@@@@@@@@@@@@@@@@@@@#- :=-   -%@@@@@@@@@@@@@@@@@@@@@=                         ", "                                                                                                                                                                                                      -@@=          =@@@@@*   +#       *@@@@-   -@+ =@@@@@@+       :#-                                                 :   :*@@@@@@@@@@@@@@@@@@@@@@@%-:-=:   :*@@@@@@@@@@@@@@@@@@@@@@@#                         ", "                                                                                                                                                                                                      :%@-           *@@@@#    +:      :#@@@=   -%:-@@@%#@#         =#:                                                 : :*@@@@@@@@@@@@@@@@@@@@@@%= :::   :*@@@@@@@@@@@@@@@@@@@@@@@@@%-                        ", "                                                                                                                                                                                                       #@:           :%@@@#    :+       :#@@#   -+-%@@*:*#:          :+:                                                 -@@@@@@@@@@@@@@@@@@@@@@%=       :*@@@@@@@@@@@@@@@@@@@@@@@@@+=@#:                       ", "                                                                                                                                                                                                       +@:            :%@@%:    :-        #@@:  =+#@%= -%-             :=+=:                                            *@@@@@@@@@@@@@@@@%@@@@#-   -=*%%%#%@@@@@@@@@@@@@@@@@@@@@+@@@+ =@*                       ", "                                                                                                                                                                                                       :%-             =@@@-      :       :#@+  *@@#: :#-                                                             =@@@@@@@@@@@@@@@#=*@@@*:   -=%@*- :*@@@@@@@@@@@@@@@@@@@@@*-@@@+  -%+                      ", "                                                                                                                                                                                                        +=              =@@-               :%#  *@+  :#-                                                            =@@@**@@@@@@@@@%+:+@@@#:   -%@@%=   #@@@@@@@@@@@@@@@@@@@@@#:=@@@-   :#+                     ", "                                                                                                                                                                                                        -*               +@+                :##*%+    ++                                                          *@@%=-%@@@@@@@@#- *@@@%-   =%@@+:   -%@@@@@@@@@@@@@@@@@@@@@@= +@@@-     -*:                   ", "                                                                                                                                                                                                         #:               +%:                :%* -     :*+                                                     :*@@+::*@@@@@@@%=  *@@@*:   :#@@+     -%@@@@@@@@@@@@@@@@@@@@@@#  +@@@-       --                  ", "                                                                                                                                                                                                         ::                +*                -+*=        :*+    :-                                           =%@+: :*@@@@@@@+: :*@@%=     +@#-      =@@@@@@@@@@@@@@@@@@@@@@@@-  +@@@:                           ", "                                                                                                                                                                                                          -:                -=               =  +=         :#=                                            :#%*:   *@@@@@@@+  =%@%=      :%*:       +@@@%%@@@@#%@@@@@@@@@@@@@#:  -@@@:                           ", "                                                                                                                                                                                                           -:                :-              =   +*         #@%-                                       -*#+:    +@@@@@@*:-+##+:       :+#-       :%@@@**@@@@**@@@@@@@@@@@@@@=   :%@@:                           ", "                                                                                                                                                                                                            -:                 :                  :+:      #@@@@*:                                 :+*=-     :*@@@@@**++=-:          =#=        =@@@#:+@@@@*:%@@@@@@@@@@@@@%:    %@@:                           ", "                                                                                                                                                                                                                                                    ::   :*@@@@@@*                                :        -#@@@#=-::              :*=        :*@@%- =#@@@+:*@@@@@@@@@@@@@@#     +@@:                           ", "                                                                                                                                                                                                                                                      :::#@@@%%@=  : :--:                               :+%@#=:                   :=         -%@%=  -+%@@* -@@@@@@@@@@@@@@@#     :%@:                           ", "                                                                                                                                                                                                                                                       :%@@%==%=    =:   :---:                       :=*+-                                 :*@%=   :++@@*  +@@@@@@@@@@@@@@@%:     =%-                           ", "                                                                                                                                                                                                                                                      :#@%= -#-      *=-:     :-===-::             ::                                     -%%=:    ==%@#: :%@@@@@@@@@@@@@@@%:      *=                           ", "                                                                                                                                                                                                                                                     -%#-  :*:        :*@*+=:       ::=-                                 ::::           :##=      :-=@%-  =@@@@@@@@@@@@@@@@%:       *:                          ", "                                                                                                                                                                                                                                                   :##:   :-            +#                                           :-++-           ::+#:        ::#@=   #@@@@@@@@@@@@@@%+@=       :+                          ", "                                                                                                                                                                                                                                                  +=                     +*                                      -+*#=:            :=*-  ::        =@+   :%@@@@@@@@@@@@@@#:#*        :-                         ", "                                                                                                                                                                                                                                                -:                        *+                                :-*%%=:            :=+=:    ::         *%:   =@@#@@@@@@@@@@@@# =#:        :+                        ", "                                                                                                                                                                                                                                                                           *+                           :+%@%+:                        :=:        :#+    #@%=@@@@@@@@@@@@#  *+         :=                       ", "                                                                                                                                                                                                                                                                            +=                     -*%@@*=                             -:         -*:   :%@+*@@@@%@@@+@@@#  :#-          :                      ", "                                                                                                                                                                                                                                                                             +=             :-+#%@@%+:                                ==         :*=    =@%=%@@@=%@@@-#@@#   -*                                 ", "                                                                                                                                                                     ===+++=-==+++*=:                                                                                         =:     :-=*#%@@@@@@@%:                                 :-           -:   -#%+-@@@#:*@@@#@@@%:   ==                                ", "                                                                                                                                                                  :*=               :+#*=:                                                                                     +%%%%*=:++-::=#@@@@@@-                                -:          ::=**+:   -@@@=-#@@@@@=%%:    =:                               ", "                                                                                                                                                                 :%#=-::------           -+*-                                                                                          =-+:   :=#@@@%-                              -=      :==+++-:       -@@@@@@@@@@@--%-     +:                              ", "                                                                                                                                                                   ::::::::  :-+*-         :#:                                                                                         -*#:      :-+#%%#*=:                         -:-=*##+=-::        :=#@@@@@@@@@@@@- -=      =:                             ", "                                                                                                                                                                                 :=+:      -*+                                                                                          -@= :+=         :=+*##*+-::            :-*#%%#=--::         :=*%@@@@@@@@@@@@@@@-  -:      -                             ", "                                                                                                                                                                                    =-       =*:                    :-==+*+++***==-:                                                  :+%@#::%@@@@%+-           :-=====++#%%%##*=-              -=*%@@@@@@@@@@@@@@@@@@%-                                        ", "                                                                                                                                                                       --:: -=       -        :+*=:           :=+**+--:  :::::-+#@@@@@@%##**++===-:::                      :-==+++++*#%*=*@=:#@@@@@@@@%*+-:         :    -%+-:           ::=+#%@@@@@@@@@@@@@@@@@@@@@@@%-                                        ", "                                                                                                                                                                      +-     -*:      ++-         :=**-:   =*#+:    :---:::-*%@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%#*+==--:::-=*##*+=====+#@@@@@@@+ =@@@@@@@@@@@@@@%#=:         -+      :::=+*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@=                                        ", "                                                                                                                                                                       -      :*:       :+*=-:        :*%%+:     : :  :-*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%+========+%@@@@@@@@* -@@@@@@@@@@@@@@@@@@@@@*:    -*+*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=                                        ", "                                                                                                                                                                       :-      :*:          +%@%+-: -*%+:    :-:   -*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%========#@@@@@@@@@@* -@@@@@@@@@@@@@@@@@@@@@@#    -#@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@=                                        ", "                                                                                                                                                                       :=       -*=:          -%@@@@+-    :-:   -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*=====+%@@@@@@@@@@@# -@@@@@@@@@@@@@@@@@@@@@@#    =%@@@@@@@@@@@@@@@@@-%@@@@@@@@@@@@@@@@@@@@@@@@@+                                        ", "                                                                                                                                                                        :=:        -+#*-      -#@#::   :+=   -#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%===+%@@@@@@@@@@@@@% :@@@@@@@@@@@@@@@@@@@@@@%:   -%@@@@@@@@@@@@@@@@* =@@@@@@@@@@@@@@@@@@@@@@@@@#:                                       ", "                                                                                                                                                                          :+%*-   :-=*+*%##**%#-    :+=:  =#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@++@@@@@@@@@@@@@@@@%::%@@@@@@@@@@@@@@@@@@@@@@:   :%@@@@@@@@@@@@@@@@-  +@@@@@@@@@@@@@@@@@@@@@@@@@#%%*=:                                  ", "                                                                                                                                                                 :=***+=---=+##*=-::  :   -#+:    ==:  -*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*@@@@@@@@@@@@@@@@%::%@@@@@@@@@@@@@@@@@@@@@@:   :@@@@@@@@@@@@@@@@#:   +@@@%+--=*%@@@@@@@@@@@@@@*-=====*%=                              ", "                                                                                                                                         :-===-=--:::    ::::-==+++=-: :----+*##%#+:    -#=     ==:  -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+%@@@@@@@@@@@@@@@%: #@@@@@@@@@@@@@@@@@@@@@@:   -@@@@@@@@@@@@@@@@*    *@@#:      -%@@@@@@@@@@@@#=+*#%+=-#%+                            ", "                                                                                                                                   :++-::                                  :::--=-:   =#+     :   :*@@@@@@@@@@@%#*##%%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=%@@@@@@@@@@@@@@@: *@@@@@@@@@@@@@@@@@@@@@@:   -@@@@@@@@@%*#@@@@%:  :@@#        :@@@@@@@@@@@@@%==+#======*%*:                         ", "                                                                                                                                  :-            :                       :::::::-::  =%+:   :::  :*@@@@@@@@@%+:              ::-=+*##%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@++%@@@@@@@@@@@@@@: *@@@@@@@@@@@@@@@@@@@@@@:   -@@@@@@%-     :+%@%: -@#:        *@@@@@@@@@@@@@@++#+-===*%#++#%=                       ", "                                                                                                                                  -==--=+++**+++++========-==-:          :--------=#*:   :=:  :+%@@@@@@@@*-                            :-+*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=+@@@@@@@@@@@@@@: *@@@@@@@@@@@@@@@@@@@@@@:   -@@@@@#:        :#@= -@=  :*%*: -@@@@@@@@@@@@@@@%%+-====+@@@@*+%*                      ", "                                                                                                                                                       :==-: ::::::::---------:::#%:    =-   =@@@@@@@@@=:                                     :=#@@@@@@@@@@@@@@@@@@@@@@@@@@%+++@@@@@@@@@@@##: *@@@@@@@@@@@@@@@@@@@@@@:   :@@@@@=    :--:  -@%:=%- :%@@@--%@@@@@@@@@@@@@@@@+======#@@@@@%+#+                     ", "                                                                                                                                                  :-=-:       :::::::::: :     =%+    :=:  =%@@@@@@@%=                                            :+@@@@@@@@@@@@@@@@@@@@@@@@##+#@@@@@@@@%++#  *@@@@@@@@@@@@@@@@@@@@@@:   :%@@@@-   =@@@@+ :%@-=@-:*@@@%+@@@@%@@@@@@@@@@@@#+=====*@@@@@@@@@#:                    ", "                                                                                                                                            :=+++++++=+-::            :--:   :**:    ==  -#@@@@@@@%=                                             :+@@@@@@@@@@@@@@@@@@@@@@@@@@%*+@@@@@@@%+=**  #@@@@@@@@@@@@@@@@@@@@@@:   -@@@@@=  -@@@@@@- #@--@+=@@@@@@@@@%@@@@@@@@@@@@#======+@@@@@@@@@@*                     ", "                                                                                                                                        :=**=::::-:::             :=+=::    =%=     --  *@@@@@@@@*                                            :-#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@**@@@@@@#===#* :%#@@@@@@@@@@@@@@@@@@@@@:   -@@@@@@#-=@@@@@@+ *@- *#+@@@@@@@@#@@@@@@@@@@@@%=======#@@@@@@@@@@*                     ", "                                                                                                                                ::::--:::                      :==:        =%-     =: :#@@@@@@@#:                                          :=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=#@@@@@#=+==#= :%=*@@@@@@@@@@@@@@@@@@@%:   -@@@@@@@@@@@@@@@*:#@+-#@+%@@@@@@*%@@@@@@@@@@@@+======*@@@@@@@@@@@*                     ", "                                                                                                                         =+++=-:                             -=:          -@-     =: -@@@@@@@%=                                        :=*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*=%@@@@+=*+==#: -%==*@@@@@@@@@@@@@@@@@@%:   =@@@@@@@@@@@@@@@*:#@@@@*-%@@@@@##@@@@@@@@@@@@*=======%@@@@@@@%@@@*                     ", "                                                                                                                       =+               :::                --       :    -%=        -@@@@@@@#:                                   :-+#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=+@@@@+=+%+=+#: =#===*@@@@@@@@@@@@@@@@@%    -@@@@@@@@@@@@@@@%*--%@#-%@@@@*#%@@@@@@@@@@@@#=======#@@@@@@@@*@@%-                     ", "                                                                                                                     :+:          -=-                   -+=       ::     *+        -%@@@@@%+                    :::::::::--+#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*=*@@@#=+#*==*+::**====*@@@@@@@@@@@@@@@@#: ::=@@@@@@@@@@@@@@@@@@@*--*@@@@*:+@@@@@@@@@@%%#=======*@@@@@@@@%+%@@%*-                   "],
+          focusX: 0.72,
+          focusY: 0.45,
+          text: "As you already know my name is akuma and quite obviously I'm a programmer",
+          type: 'highlight',
+          akumaStart: 31,
+          akumaEnd: 36,
+          progStart: 63,
+          progEnd: 73,
+        },
+        {
+          lines: ["                                                                                                                                                                                                                                                                                                                                                        -*#%%%#*++-:                                            ", "                                                                                                                                                                                                                                                                                                                                               :+#@@@@@@@@@@@@@@@@@@@@@@%=                                      ", "                                                                                                                                                                                                                                                                                                                                         =*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                                   ", "                                                                                                                                                                                                                                                                                                                                  :=*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=                                ", "                                                                                                                                                                                                                                                                                                                           :=*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:                             ", "                                                                                                                                                                                                                                                                                                                      -*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-                           ", "                                                                                                                                                                                                                                                                                                                   :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                         ", "                                                                                                                                                                                                                                                                                                                  *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                       ", "                                                                                                                                                                                                                                                                                                                =@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                     ", "                                                                                                                                                                                                                                                                                                              -%@@@@@@@@@@@@%+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-                   ", "                                                                                                                                                                                                                                                                                                            :%@@@@@@@@@@@@@**@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+                  ", "                                                                                                                                                                                                                                                                                                          :%@@*=@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*                 ", "                                                                                                                                                                                                                                                                                                         #@%: *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#                ", "                                                                                                                                                                                                                                                                                                       +@+  :@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-               ", "                                                                                                                                                                                                                                                                                                     :%=  :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+               ", "                                                                                                                                                                                                                                                                                                    +=  :%@*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*               ", "                                                                                                                                                                                                                                                                                                   + :+%+::%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%               ", "                                                                                                                                                                                                                                                                                            :-+**##=-    +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@-              ", "                                                                                                                                                                                                                                                                                                 -     -%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+@@@@@@@@@@@@@@@@@*              ", "                                                                                                                                                                                                                                                                                                -    :#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*%@@@@@@@@@@@@@@@@@@@@@@@%=@@@@@@@@@@@@@@@@@#              ", "                                                                                                                                                                                                                                                                                                   :*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@=%@@@@@@@@@@@@@@@@@@@@@@@@=#@@@@@@@@@@@@@@@@@%              ", "                                                                                                                                                                                                                                                                                                 :#@@@%=*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#:#@@@@@@@@@@@@@@@@@@@@@@@@%+@@@@@@@@@@@@@@@@@@@-             ", "                                                                                                                                                                                                                                                                                               =@@@#-  #@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-:#@@@@@@@@@@@@@@@@@@@@@@@@@+@@@@@@@@@@@@@@@@@@@@+             ", "                                                                                                                                                                                                                                                                                            =%@#=     #@@@* +@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@+ :%@@@@*@@@@@@@@@@@@@@@@@@@@**@@@@@@@@@@@@@@@@@@@@@             ", "                                                                                                                                                                                                                                                                                      :-=**-         *@@@- :@@@@@@@@@@@@@@@@=%@@@@@@@@@@@@@@@*  :%@@@%-@%@@#@@@@@@@@@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@@=            ", "                                                                                                                                                                                                                                                                                                    -@@%  +@@@@@@@@@@@@@@@@+@@@@@@@@@@@@@@@%:  :@@@@+:%#%@@+@@@@@@@@@@@@@@@*%@@@@@@@@@@@@@@@@@@@@+%#            ", "                                                                                                                                                                                                                                                                                                    *@#  #@@@@@@@@@@@@@@@@*@@@@@@@@@@@@@@@-   -@@@%::@+*@*#-@@@@@@@@@@@@@@%#@@@@@@@@@@@@@@@@@@@@# :@*           ", "                                                                                                                                                                                                                                                                                                   :@# :@@@%*@@@@@@@@@@@@#%@*@@@@@@@@@@@%=:--+@@@+-=@+*@@#@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-  :@-          ", "                                                                                                                                                                                                                                                                                                   ** -@@@%-@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@#=@@@*:-*#--%%: #:-@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#     #-         ", "                                                                                                                                                                                                                                                                                                  :% :@@@# *@@@@@@@@@@@@%@@@@@@@+@@@@@+:  =@@%#*:#=  :#  :*= *%#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@       =-        ", "                                                                                                                                                                                                                                                                                                  -::@@@%  %@@@@@@@@@@@@%@@@@@@%-@@@#:  -%@*::+#%+=-:*-   +: :#-#+@@@@@@@@@@@@@@@@@@*=@@@@@@@@+         :       ", "                                                                                                                                                                                                                                                                                                  : +@@%: :@@@@@@@@%@@@@+ %@@@%-*@@@- :##- -*#@@@@%%#%*+-:+=  :=*:*@@@@@@@@@@@@@@@@%-:@@@@@@@@                  ", "                                                                                                                                                                                                                                                                                                    *@@+  =@@@@@@%:+@@@@: %@@@==+@@%-=:  :-+#*#*@%%@@@@@@@@@@@##+= *@@@@@@@@@@@@@%-=:-@@@@@@@=                  ", "                                                                                                                                                                                                                                                                                                    #@#   =@@@@@@: -@@@# :@@@@+-*@*%     :+=   :*#==+**=%  = :: -=+@@@@@@@@@@@@@*  :-@@@@@@@%                   ", "                                                                                                                                                                                                                                                                                                    #@-   :@@@@#*   @@@+ -@+ %++:%+*   :=-      :*#=: ::+ :+#:   =@@@@@@@@@@@@%-:: *@@@@@@@@%                   ", "                                                                                                                                                                                                                                                                                                    *@:    %@@* *   =@@= =# %@*= :-%:                :===-: :   +@@@@@@@@@@@@=:- -@@@@@@@@@@%                   ", "                                                                                                                                                                                                                                                                                                    +%     -@@+ --   #@= =-*@%#    =-                          #@@@@@@@@@@@+:: :%@@@@@@@@@@@@=                  ", "                                                                                                                                                                                                                                                                                                    -#      =@+  :    ## =#%:+       --                      -%@@@@@@@%@@= :=*#@@@@@@@@@@%%@-%:                 ", "                                                                                                                                                                                                                                                                                                     *       ##        %:*+ +:                             :%%%@@@@%=%@- -%%::@@@@@@@@@@@=%%  +                 ", "                                                                                                                                                                                                                                                                                                     -:       *         #-:  +                           :%*:%@@@+:%@= :%*  -@@@@@@@@@@@# @%    -               ", "                                                                                                                                                                                                                                                                                                      :        =        -*     +                       **  %@@%:-@+   *-   =@@@@@@@@@@@@: %%                    ", "                                                                                                                                                                                                                                                                                                       -        :         =:   %@+                 :+-  -%@%+*=:    ==    #@=%@*%@@@@@@%  *%                    ", "                                                                                                                                                                                                                                                                                                                            ::@@@*: :                 +%+:         =    -@+ +@*=@@@@@@@#  :%                    ", "                                                                                                                                                                                                                                                                                                                            :%*-*  :-   :--        ::                  #*  =## *@@@@@@@%   +                    ", "                                                                                                                                                                                                                                                                                                                           =+  :     +-                     :=-      ==:   -%::@@@@@@@##    -                   ", "                                                                                                                                                                                                                                                                                                                         ::           *:                -++-     :=-: :    +- =@@@@@@@*=:    -                  ", "                                                                                                                                                                                                                                                                                                                                       =           :+*+-             -     #  #*@@%@#@* *     :                 ", "                                                                                                                                                                                                                                                                                   ::::::--                                             =   :-=#%@@-                ::    :: :%*@**@#@*  -                      ", "                                                                                                                                                                                                                                                                                  *:::::    -==                                          --: +: =#@#                -   :-==:  =@%@@@=*  ::                     ", "                                                                                                                                                                                                                                                                                         =-    =                                             -+ :  :=+*=-::      :-+**=::   :+%@@@@@@-::  ::                    ", "                                                                                                                                                                                                                                                                                     :::   -    +-       :-=+===*%%*=--:::              ::::+#%-@@@%+:    ::::#*-:     :-*%@@@@@@@@@@=                          ", "                                                                                                                                                                                                                                                                                    -   =   -+:    :+=+=   ::-#@@@@@@@@@@@@@@@@@@@%%%%+===*@@@@-#@@@@@@@@#+:  =:-+#%@@@@@@@@@@@@@@@@%=                          ", "                                                                                                                                                                                                                                                                                     :   =     -%%*#-  :::*@@@@@@@@@@@@@@@@@@@@@@@@@@#===%@@@@@=#@@@@@@@@@@%  =@@@@@@@@#%@@@@@@@@@@@@+                          ", "                                                                                                                                                                                                                                                                                     :+-   :*###%- :=::*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%=%@@@@@@@+*@@@@@@@@@@%  =@@@@@@@@=-@@@@@@@@@@@@@*:                        ", "                                                                                                                                                                                                                                                                       :-==--=+**#*++#%*+-   :+  -= +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*@@@@@@@@++@@@@@@@@@@@  =@@@@@@@@: *@=  -%@@@@@@+*+=%:                    ", "                                                                                                                                                                                                                                                                  -                  ::--: -+  : :#@@@@%-: ::-+*%@@@@@@@@@@@@@@@@@@@@@%*@@@@@@@+=@@@@@@@@@@@  +@@@+::*@=:%=    %@@@@@@+*====*=                  ", "                                                                                                                                                                                                                                                                  :::::::: ::+*+: :::::::-*  :::#@@@@=               ::=#@@@@@@@@@@@@@@**@@@@@@+=@@@@@@@@@@@  =@@=    :%:# +@=*@@@@@@@@+==+@@#*                 ", "                                                                                                                                                                                                                                                                        -=*=:   ::   :  +-  - +@@@@-                      -%@@@@@@@@@@@%#%@@@%+==@@@@@@@@@@@  =@@: #@%:#=%=@@%@%@@@@@@*==+@@@@@:                ", "                                                                                                                                                                                                                                                                    :=-  :       --:  :*  :--%@@@+                      +%@@@@@@@@@@@@@@*%@@*=*-*#@@@@@@@@@%  +@@@*@@@+#=##@@@#@@@@@@#===#@@@@@:                ", "                                                                                                                                                                                                                                                            :-::               -     :#   :-@@@#:                  -+#@@@@@@@@@@@@@@@@@%+@@+*=* *=#@@@@@@@@%  +@@@@@@@*+@%*@@%%@@@@@%===+@@@@%@                 ", "                                                                                                                                                                                                                                                           -    :-==-======+*=  :::  +    =@@@+       :::-=++*#%@@@@@@@@@@@@@@@@@@@@@@@**@#=*=+:*==#@@@@@@@%  *@@@@@@@@@#:**-*@@@@@@+==+@@@@%%@%*-              ", "                                                                                                                                                                                                                                                          :=-:             =  --  :::=  : #@@%-:                 :::::-=+%%*=:  =@@@@@@+%#=*+=-:+===*@@@@@@%  *@@@@@@:-:+=*=%@@@@@@*==*@@@@@*%@@@@@@%*:         ", "                                                                                                                                                                                                                                                                         -:--  :::  -=     -+*#%%@%%%*=:::: :::--====-      -=-+%@@@@@%*@+=%**:*+====+%@@@@%  #@@@@@@*=%* +%@@@@@@%==#@@@@@%#@@@@@@@@++:        ", "                                                                                                                                                                                                                                                                       =::   ::    --*                                :::     -#@@@@@%*@@%=@#+-@@*+====*@@@%  #@@@@@@@@@- =@@@@@@@++%@@@@@@@@@@@@@@@%++%        ", "                                                                                                                                                                                                                                                                    :+-          ::  -%=   :::                           :-*#+=====**%@@@@@@= #@@@@@@@@@@@@%  #@@@@@@@@**:#@@@@@@*=%@@@@@@@@@@@@@@#===+@-       ", "                                                                                                                                                                                                                                                                  =-  -+-:::-=-::  :=  ::=#*-:                  ::-+*%%=: *@@@@@@@@@@@@@@#- :*@@@@@@@@@@@@@#  %@@@@@@@**@%@@@@@@%=%@@@@@@@@@@@@@*=====%@+       ", "                                                                                                                                                                                                                                                               +:  --:  -*-:     -=  :-  +: :==##%%%%%%%#####+=      =   *@@@@@@@@@%===*  :#@@@@@@@@@@@@@@@# :%@@@@@@*#@@@@@@@@%=%@@@@@@@@@@@#+#%@@@@@@@@-      ", "                                                                                                                                                                                                                                                              :=:=    -      -+:=  +=-:=::  :: :  :-  =    -=       *   *@@@@@@@@@+====*:%@@@@@@@@@@@@@@@@@% :@@@@@@+@@@@@@@@@@+*@@@@@@@@@@@@@@@%#+=:*@@@@@*    ", "                                                                                                                                                                                                                                                                +  =:    ==  :+--::    -++-+    : - :-    -:           +@@@@@@@@@%*====+-@@@@@@@@@@@@@@@@@@% :@@@@@%@@@@@@@@@@*+@@@@@@@@@@*     :-   ::++=%@+   ", "                                                                                                                                                                                                                                                                 --  +-    -=:    -*-    -:: ::- -       :        :   :@@@@@@@@@@@@@@@# =@@@@@@@@@@@@@@@@@@+ +@@@@@@@@@@@@@@@%*@@@@@@@@@=    :=-#@@@@@@@@%%%@%+ ", "                                                                                                                                                                                                                                                                   :   ::      :-:     -+::::=: - :    -:  -:   -:-:  +                 +@@@@@@@@@@@@@@@@@%: %@@@@@@@@@@@@@@%+%@@@@@@@%:    :*@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                      =   -- =:     --:    -=  -      = -=-  :*+-:  :==#########******#%#@@@@@@@@@@@@@@@*=+- #@@@@@@@@@@@@@@#=%@@@@@@%:  :-+@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                      ::=-=-   :=-:    =- -  ::     :==+:  :*+    :=:#@@@@@@@@@@@@@@@@@@*#@@@@@@@@@@@@@%@@@= *@@@@@@@@@@@@%%%=@@@@@@%   --*@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                          -=-:     :-=: --:: : :   -=-   -==:    *- :@@@@@@@@@@@@@@@@@@@@*@@@@@@@@@@@@@@@@@+ #@@@@@@@@@%%###%+@@@@@@:  ::#@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                        -     :--: :---:   +-::  =-:   ::::    +@@: :@@@%: =@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- %@@@@@@%###**+=*#@@@@@:   :%@@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                        =::=-     ==    -=*--: =:    -::=    =@@@@: -@@@:  :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@# -@@@@@%%%*======+#@@@@=    *@@@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                               ==   :==   += --    -::=+   :%@@@@%: =@@*   :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- -@@@@@@@@@@@@@@%*%@@@+   =*@@@@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                            -=    -=     *=      --  :+::-*@@@@@@@: =@@*   :@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- :#@@@@@@@@@@@@@@@@@%:  =-@@@@@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                             =:-=-      -::    =+:  =@@%+++@@@%@@@: =@@@-  *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%- -%@@@@@@@@@@@@@@@:  :=%@@@@@@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                                       :- =: :+  :=**@@@*=*@@@#@@@: =@@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%- -%@@@@@@@@@@@@+   ++@@@@@@@@@@@@@@@@@@@@%%#+*#%", "                                                                                                                                                                                                                                                                                        = =       *+=*@@@**@@@##@@: =@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@= -%@@@@@@@@@%   :=%@@@@@@@@@@@@%+-            ", "                                                                                                                                                                                                                                                                                                   *+==@@@*@@@@=%@: +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- :#@@@@@@@=   :=@@@@@@@%+:                  ", "                                                                                                                                                                                                                                                                                                    *===%@@@@@#++%: +@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- :*@@@@%:   -#@@@%-                       ", "                                                                                                                                                                                                                                                                                                    +====@@@@@+%=*  *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-  =@@%:   :#@@-                         ", "                                                                                                                                                                                                                                                                                                    +=%#=#@@@@=*+*  %@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  -%-    -@@@+=                       ", "                                                                                                                                                                                                                                                                                                    *=@@#+@@@@==+#  %@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#: #=:   :%@@#+:                     ", "                                                                                                                                                                                                                                                                                                    *=@@@@@@@@==**  %@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#-*=-    +@@@*+                    ", "                                                                                                                                                                                                                                                                                                    *+@@@@@@@@===* :@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%#*%@@@@@+*+-    :%@@@%=                  ", "                                                                                                                                                                                                                                                                                                    **@@@@@@@%===* :@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%-    *@@@@# -*-     +@@@@%-                ", "                                                                                                                                                                                                                                                                                                    *%@@@@@@@%===* -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%      -@@@@=  *@+:     *@@@@%-              ", "                                                                                                                                                                                                                                                                                                    *%@@@@@@@#===* -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*      -@@@#   %@%#=-     *@@@@@=            ", "                                                                                                                                                                                                                                                                                                    *%@@@@@@@%===* -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#      #@@@-  +@@# =#-:     *@@@@@*:         ", "                                                                                                                                                                                                                                                                                                   :*%@@@@@@@@===* -@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@+    #@@@%:  %@@*  -@#-      *@@@@@@+:      ", "                                                                                                                                                                                                                                                                                                   :*%@@@@@@@@+=+* -@@@@@@@@@@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  -@@@+  := =*::     =%@@@@@@+:   ", "                                                                                                                                                                                                                                                                                                   :*%@@@@@@@@+==* =@@@@@@@@@@@@@@@@@@@#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:  %@@@-  +   =%*::     :#@@@@@@@#-", "                                                                                                                                                                                                                                                                                                   :*%@@@@@@@@#+=# =@@@@@@@@@@@@@@@@@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  =@@@%  -:  =:  -*        +@@@@@@@", "                                                                                                                                                                                                                                                                                                   :*#@@@@@@@@#%=* +@@@@@@@@@@@@@@@@@@@*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-  #@@@-  :  =      =*         =@@@@", "                                                                                                                                                                                                                                                                                                   -**@@@@@@@@%@+* +@@@@@@@@@@@@@@@@@@@+@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%  :@@@%: - :=     :  :%#  :       -#", "                                                                                                                                                                                                                                                                                                   =+*@@@@@@@@@@** *@@@@@@@@@@@@@@@@@@@+%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  #@@@=   +-    =:    :%*#-         ", "                                                                                                                                                                                                                                                                                                   =+*@@@@@@@@@@#* #@@@@@@@@@@@@@@@@@@@**@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%  -@@@*+ :+:   =-    :: - :%@+  ::   ", "                                                                                                                                                                                                                                                                                                   =+*@@@@@@@@@@@* %@@@@@@@@@@@@@@@@@@@%=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  #@@@= -=   :- :: :#- =   :+ :=+  :-", "                                                                                                                                                                                                                                                                                                   =++@@@@@@@@@@@= @@@@@@@@@@@@@@@@@@@@@#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@- +@@@= =:   --:-::#@=     :-  :=:+%*:", "                                                                                                                                                                                                                                                                                                   +=+@@@@@@@@@@@--@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#  %@@#-=:-: =---:=@@+      :  :: :   +", "                                                                                                                                                                                                                                                                                                   +==@@@@@@@@%@@ +@@@@@@@@@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@: -@@%+-=: -#--::#@@*  :   :   :=-     ", "                                                                                                                                                                                                                                                                                                   *==@@@@@@@%#@+ #@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#  %%-    :%+:  :%@%*   :     +=     -- ", "                                                                                                                                                                                                                                                                                                   #==@@@@@@%=#% -@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@= =#     #@=   -@@@+   -    -:     -::  ", "                                                                                                                                                                                                                                                                                                   #==@@@@@@+#*: *@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@# +=    +@@-   +@@@%   - -+-:-=**=----:  ", "                                                                                                                                                                                                                                                                                                   #=+@@@@@@+*= %@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:=:   -+%@-  :%@@@%:-==-             :+%=", "                                                                                                                                                                                                                                                                                                  :*=%@@@@@@+#:%@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@= :# :+:%%   +@@%+              =#@@@@@*-:", "                                                                                                                                                                                                                                                                                                  -+*@@@@@@@+#%@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  +@#: *@:  #@@@*       -+*+-:%@@@@@@@+:  ", "                                                                                                                                                                                                                                                                                                  -=%@@@@@@%=*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  +@@@@@%:  %@@@@@@-  =**:   #@@@@@@@#:   *", "                                                                                                                                                                                                                                                                                                  =+@@@@@@@*+:#@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-  -@@@@@@@@*@@@@@@@@- -%=   =*#@@@@@%:   -@@", "                                                                                                                                                                                                                                                                                                  *+@@@@@@@=* %@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%:  +@@@@@@@@@@@@@@@@@@@@@:  -+%%+#@@@#:   +@@@", "                                                                                                                                                                                                                                                                                                  ##@@@@@@#=*-%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@: :%@@@@@@@@@@@@@@@@@@@@%-==+: =@#**:    *@@@@-", "                                                                                                                                                                                                                                                                                                 =#%@@@@@@+*:*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  +@@@@@@@@@@@@@@@@@@@@%:       %#    :#@@@@@- ", "                                                                                                                                                                                                                                                                                                 **@@@@@@%=+:+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%  -@@@@@@@@@@@@@@@@@@@@%         -@%--#@@@@@@=  ", "                                                                                                                                                                                                                                                                                                 #*@@@@@@*+-==*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@:  #@@@@@@@@@@@@@@@@@@@%:          %@@#@@@@@%:   ", "                                                                                                                                                                                                                                                                                                :*%@@@@@@=# *=+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  *@@@@@@@@@@@@@@@@@@@%:           =@@@#@@@=    +", "                                                                                                                                                                                                                                                                                                +*@@@@@@*+:++==#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*  +@@@@@@@@@@@@@@@@@@%%              #@@@%@#    *@", "                                                                                                                                                                                                                                                                                                %#@@@@@@=+ *===+%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%: -@@@@@@@@@@@@@@@@@@#@-              =@@@@%@* :%@@", "                                                                                                                                                                                                                                                                                               -*%@@@@@%*:-*===%+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%: :@@@@@@@@@@@@@@@@@@*@+               :@@@@@*@@@@@@", "                                                                                                                                                                                                                                                                                               *=@@@@@@+* @*===%%+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@-  %@@@@@@@@@@@@@@@@%+@#                 #@@@@@%@@@@@", "                                                                                                                                                                                                                                                                                              :#+@@@@@#+:+@*===%@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@+  %@@@@@@@@@@@@@@@@%*@@:                 -@@#@@@%@@@#"],
+          focusX: 0.81,
+          focusY: 0.45,
+          type: 'details',
+        },
+      ];
+
+      function buildCells(lines, focusX, focusY) {
+        const rows = lines.length;
+        const cols = 400;
+        const built = [];
+        for (let r = 0; r < rows; r++) {
+          const line = lines[r];
+          for (let c = 0; c < cols; c++) {
+            const ch = line[c];
+            if (ch === ' ') continue;
+            const nx = c / cols;
+            const ny = r / rows;
+            const dist = Math.hypot((nx - focusX) * 1.1, ny - focusY);
+            const rand = Math.random();
+            const start = 0.2 + dist * 1.45 + rand * 1.65;
+            const duration = 0.65 + rand * 0.55;
+            built.push({
+              r,
+              c,
+              ch,
+              start,
+              duration,
+              seed: Math.floor(rand * scrambleGlyphs.length),
+            });
+          }
+        }
+        return built;
+      }
+
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let tiltDir = 'cw';
+      try {
+        tiltDir = sessionStorage.getItem('akuma_tilt_dir') || 'cw';
+      } catch (_) {}
+
+      function isVirtualLandscape() {
+        const isTouchOrSmall =
+          window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+        return isTouchOrSmall && window.innerHeight > window.innerWidth;
+      }
+
+      function applyHorizontalOrientation() {
+        stage.classList.remove('rotated-cw', 'rotated-ccw');
+        if (isVirtualLandscape()) {
+          stage.classList.add(tiltDir === 'ccw' ? 'rotated-ccw' : 'rotated-cw');
+        }
+      }
+
+      function getNavStack() {
+        try {
+          const raw = sessionStorage.getItem('akuma_nav_stack');
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function pushNavReturn(url) {
+        try {
+          const stack = getNavStack();
+          stack.push(url);
+          sessionStorage.setItem('akuma_nav_stack', JSON.stringify(stack));
+        } catch (_) {}
+      }
+
+      function popNavReturn() {
+        try {
+          const stack = getNavStack();
+          if (!stack.length) return null;
+          const prev = stack.pop();
+          sessionStorage.setItem('akuma_nav_stack', JSON.stringify(stack));
+          return prev;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const initialStack = getNavStack();
+      if (initialStack.length > 0) {
+        homeLink.innerHTML = '&lt; back';
+        homeLink.setAttribute('href', initialStack[initialStack.length - 1]);
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const hasSceneParam = urlParams.has('scene');
+      const requestedScene = parseInt(urlParams.get('scene') || '0', 10);
+      let sceneIdx = Number.isFinite(requestedScene)
+        ? Math.min(scenes.length - 1, Math.max(0, requestedScene))
+        : 0;
+      let restoredScene = hasSceneParam;
+      let currentCells = buildCells(
+        scenes[sceneIdx].lines,
+        scenes[sceneIdx].focusX,
+        scenes[sceneIdx].focusY
+      );
+      let outgoingCells = null;
+      let rows = scenes[sceneIdx].lines.length;
+      const cols = 400;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let charW = 6;
+      let lineH = 10.5;
+      let startTime = null;
+      let morphStartTime = null;
+      let lastElapsed = 0;
+      let lastMorphElapsed = 0;
+      let asciiFinished = false;
+      let morphPhase = null; // null | 'break' | 'build'
+      let isTyping = false;
+      let sceneTextComplete = false;
+      let typeTimer = null;
+      let hintTimer = null;
+      let leaving = false;
+
+      function scheduleHint() {
+        clearTimeout(hintTimer);
+        continuePrompt.classList.remove('visible');
+        hintTimer = setTimeout(() => {
+          continuePrompt.classList.add('visible');
+        }, 5000);
+      }
+
+      function clearHint() {
+        clearTimeout(hintTimer);
+        continuePrompt.classList.remove('visible');
+      }
+
+      function drawAsciiFrame(elapsed, morphElapsed) {
+        lastElapsed = elapsed;
+        if (morphElapsed !== undefined) lastMorphElapsed = morphElapsed;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, cols * charW, rows * lineH);
+
+        const swayX = Math.sin(elapsed * 0.85) * 1.6;
+        const swayY = Math.cos(elapsed * 1.15) * 2.1;
+
+        if (morphPhase === 'break' && outgoingCells) {
+          let outDone = true;
+          for (let i = 0; i < outgoingCells.length; i++) {
+            const cell = outgoingCells[i];
+            if (morphElapsed < cell.start) {
+              const wave = 0.96 + 0.04 * Math.sin(elapsed * 2.1 - cell.c * 0.035 - cell.r * 0.055);
+              const v = Math.round(255 * wave);
+              ctx.fillStyle = `rgb(${v},${v},${v})`;
+              ctx.fillText(cell.ch, cell.c * charW + swayX, cell.r * lineH + swayY);
+              outDone = false;
+              continue;
+            }
+            const u = Math.min(1, (morphElapsed - cell.start) / cell.duration);
+            if (u < 1) {
+              outDone = false;
+              const alpha = Math.pow(1 - u, 3);
+              let glyph = cell.ch;
+              if (u > 0.35) {
+                const idx = (cell.seed + Math.floor(morphElapsed * 12)) % scrambleGlyphs.length;
+                glyph = scrambleGlyphs[idx];
+              }
+              const v = Math.round(255 * alpha);
+              ctx.fillStyle = `rgb(${v},${v},${v})`;
+              ctx.fillText(glyph, cell.c * charW + swayX, cell.r * lineH + swayY);
+            }
+          }
+          return outDone;
+        }
+
+        const inElapsed = morphPhase === 'build' ? morphElapsed : elapsed;
+        let inDone = true;
+        for (let i = 0; i < currentCells.length; i++) {
+          const cell = currentCells[i];
+          if (inElapsed < cell.start) {
+            inDone = false;
+            continue;
+          }
+          const t = Math.min(1, (inElapsed - cell.start) / cell.duration);
+          if (t < 1) inDone = false;
+
+          const alpha = 1 - Math.pow(1 - t, 3);
+          let glyph = cell.ch;
+          if (t < 0.55) {
+            const idx = (cell.seed + Math.floor(inElapsed * 12)) % scrambleGlyphs.length;
+            glyph = scrambleGlyphs[idx];
+          }
+
+          const wave = 0.96 + 0.04 * Math.sin(elapsed * 2.1 - cell.c * 0.035 - cell.r * 0.055);
+          const v = Math.round(255 * alpha * wave);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillText(glyph, cell.c * charW + swayX, cell.r * lineH + swayY);
+        }
+
+        return inDone;
+      }
+
+      function resize() {
+        applyHorizontalOrientation();
+        dpr = window.devicePixelRatio || 1;
+        const rotated = isVirtualLandscape();
+        width = rotated ? window.innerHeight : window.innerWidth;
+        height = rotated ? window.innerWidth : window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const baseFont = 10;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.font = `bold ${baseFont}px "Courier New", Courier, monospace`;
+        charW = ctx.measureText('@').width;
+        lineH = baseFont * 1.05;
+
+        const naturalW = cols * charW;
+        const naturalH = rows * lineH;
+        const scaleX = width / naturalW;
+        const scaleY = height / naturalH;
+
+        ctx.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, 0, 0);
+        ctx.font = `bold ${baseFont}px "Courier New", Courier, monospace`;
+        ctx.textBaseline = 'top';
+
+        if (startTime !== null) {
+          drawAsciiFrame(lastElapsed, lastMorphElapsed);
+        }
+      }
+
+      function updateTilt(dir) {
+        if (tiltDir === dir) return;
+        tiltDir = dir;
+        try {
+          sessionStorage.setItem('akuma_tilt_dir', dir);
+        } catch (_) {}
+        resize();
+      }
+
+      let hasGravity = false;
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc || typeof acc.x !== 'number') return;
+        const gx = isIOS ? -acc.x : acc.x;
+        if (Math.abs(gx) > 4.5) {
+          hasGravity = true;
+          updateTilt(gx > 0 ? 'cw' : 'ccw');
+        }
+      });
+      window.addEventListener('deviceorientation', (e) => {
+        if (hasGravity) return;
+        if (typeof e.gamma !== 'number' || Math.abs(e.gamma) <= 22) return;
+        if (typeof e.beta === 'number' && Math.abs(e.beta) >= 70) return;
+        updateTilt(e.gamma < 0 ? 'cw' : 'ccw');
+      });
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      function ensureAudio() {
+        if (window.akumaSfx) window.akumaSfx.ensure();
+      }
+      function playTypeBeep() {
+        if (window.akumaSfx) window.akumaSfx.typeBeep();
+      }
+      function playMoveBeep() {
+        if (window.akumaSfx) window.akumaSfx.moveBeep();
+      }
+      function playAdvanceChime() {
+        if (window.akumaSfx) window.akumaSfx.advanceChime();
+      }
+
+      function shatterElement(el) {
+        const text = el.textContent;
+        el.textContent = '';
+        const pieces = [];
+        for (const ch of text) {
+          const span = document.createElement('span');
+          span.className = 'shatter-piece';
+          span.textContent = ch === ' ' ? '\u00A0' : ch;
+          el.appendChild(span);
+          pieces.push(span);
+        }
+        requestAnimationFrame(() => {
+          pieces.forEach((p) => {
+            const dx = (Math.random() - 0.5) * 90;
+            const dy = (Math.random() - 0.5) * 70 - 10;
+            const rot = (Math.random() - 0.5) * 140;
+            p.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.3)`;
+            p.style.opacity = '0';
+          });
+        });
+      }
+
+      function navigateWithFade(url, e, btnEl, rememberScene = false) {
+        if (e) e.preventDefault();
+        if (leaving) return;
+        leaving = true;
+        playAdvanceChime();
+        if (rememberScene) {
+          pushNavReturn(`/about.html?scene=${sceneIdx}`);
+        }
+        if (btnEl) shatterElement(btnEl);
+        setTimeout(() => {
+          stage.classList.add('fade-out');
+          setTimeout(() => {
+            if (url === '/#menu' && window.self !== window.top) {
+              window.parent.postMessage({ type: 'akuma-return-home' }, '*');
+            } else {
+              window.location.href = url;
+            }
+          }, 550);
+        }, btnEl ? 300 : 0);
+      }
+
+      function renderDetailsImmediate() {
+        clearTimeout(typeTimer);
+        dialogEl.classList.remove('active');
+        outputEl.textContent = '';
+        arrowEl.classList.remove('visible');
+        detailsPanel.classList.add('active');
+        detailsHeading.textContent = 'some specific details about me:';
+        factsItems.forEach((item) => item.classList.add('shown'));
+        detailsOutro.textContent =
+          'if you came till here and want to know more about me check out ';
+        const a = document.createElement('a');
+        a.className = 'link-btn nav-link-btn';
+        a.href = '/know-akuma.html';
+        a.textContent = 'get to know akuma!';
+        a.addEventListener('mouseenter', playMoveBeep);
+        a.addEventListener('click', (e) => navigateWithFade('/know-akuma.html', e, a, true));
+        detailsOutro.appendChild(a);
+        isTyping = false;
+        sceneTextComplete = true;
+        detailsPanel.scrollTop = detailsPanel.scrollHeight;
+      }
+
+      function renderHighlightText(scene, count) {
+        outputEl.textContent = '';
+        const text = scene.text.slice(0, count);
+        for (let idx = 0; idx < text.length; idx++) {
+          const ch = text[idx];
+          const inAkuma = idx >= scene.akumaStart && idx < scene.akumaEnd;
+          const inProg = idx >= scene.progStart && idx < scene.progEnd;
+          const isRed = inAkuma || inProg;
+          const sp = document.createElement('span');
+          sp.className = isRed ? 'word-red' : 'word-normal';
+          sp.textContent = ch;
+          outputEl.appendChild(sp);
+        }
+      }
+
+      function typeIntoElement(el, text, onDone) {
+        el.textContent = '';
+        let i = 0;
+        function step() {
+          if (i >= text.length) {
+            onDone();
+            return;
+          }
+          const ch = text[i++];
+          el.textContent += ch;
+          if (ch !== ' ') playTypeBeep();
+          let delay = 68;
+          if (ch === '.' || ch === '!' || ch === ':') delay = 220;
+          else if (ch === ' ') delay = 40;
+          typeTimer = setTimeout(step, delay);
+        }
+        step();
+      }
+
+      function startDetailsScene() {
+        dialogEl.classList.remove('active');
+        outputEl.textContent = '';
+        arrowEl.classList.remove('visible');
+        detailsPanel.classList.add('active');
+        detailsHeading.textContent = '';
+        detailsOutro.textContent = '';
+        factsItems.forEach((f) => f.classList.remove('shown'));
+
+        isTyping = true;
+        sceneTextComplete = false;
+
+        // 1. Type "some specific details about me:"
+        typeIntoElement(detailsHeading, 'some specific details about me:', () => {
+          // 2. Reveal each bullet point vertically one below the last at a readable pace
+          factsItems.forEach((item, idx) => {
+            setTimeout(() => {
+              item.classList.add('shown');
+              detailsPanel.scrollTop = detailsPanel.scrollHeight;
+            }, 220 + idx * 780);
+          });
+
+          const listDoneDelay = 220 + factsItems.length * 780 + 350;
+          setTimeout(() => {
+            // 3. Type the closing line + "get to know akuma!" button
+            const prefix = 'if you came till here and want to know more about me check out ';
+            const btnLabel = 'get to know akuma!';
+            const fullOutro = prefix + btnLabel;
+            let k = 0;
+            function stepOutro() {
+              if (k >= fullOutro.length) {
+                detailsOutro.textContent = prefix;
+                const a = document.createElement('a');
+                a.className = 'link-btn nav-link-btn';
+                a.href = '/know-akuma.html';
+                a.textContent = btnLabel;
+                a.addEventListener('mouseenter', playMoveBeep);
+                a.addEventListener('click', (e) => navigateWithFade('/know-akuma.html', e, a, true));
+                detailsOutro.appendChild(a);
+                isTyping = false;
+                sceneTextComplete = true;
+                detailsPanel.scrollTop = detailsPanel.scrollHeight;
+                return;
+              }
+              const ch = fullOutro[k++];
+              detailsOutro.textContent += ch;
+              if (ch !== ' ') playTypeBeep();
+              let delay = 68;
+              if (ch === ' ') delay = 40;
+              typeTimer = setTimeout(stepOutro, delay);
+            }
+            stepOutro();
+          }, listDoneDelay);
+        });
+      }
+
+      function startSceneText(scene) {
+        clearTimeout(typeTimer);
+        clearHint();
+        if (restoredScene) {
+          restoredScene = false;
+          if (scene.type === 'details') {
+            renderDetailsImmediate();
+          } else {
+            finishSceneTextImmediately();
+          }
+          return;
+        }
+        if (scene.type === 'details') {
+          startDetailsScene();
+          return;
+        }
+
+        outputEl.textContent = '';
+        arrowEl.classList.remove('visible');
+        dialogEl.classList.add('active');
+        isTyping = true;
+        sceneTextComplete = false;
+
+        let i = 0;
+        const msg = scene.text;
+
+        function step() {
+          if (i >= msg.length) {
+            isTyping = false;
+            arrowEl.classList.add('visible');
+            sceneTextComplete = true;
+            scheduleHint();
+            return;
+          }
+
+          const ch = msg[i++];
+          if (scene.type === 'highlight') {
+            renderHighlightText(scene, i);
+          } else {
+            outputEl.textContent += ch;
+          }
+
+          if (ch !== ' ') playTypeBeep();
+
+          let delay = 68;
+          if (ch === '.' || ch === '!') delay = 220;
+          else if (ch === ' ') delay = 40;
+          typeTimer = setTimeout(step, delay);
+        }
+
+        setTimeout(step, 250);
+      }
+
+      function finishSceneTextImmediately() {
+        const scene = scenes[sceneIdx];
+        if (scene.type === 'details') return;
+        clearTimeout(typeTimer);
+        isTyping = false;
+        if (scene.type === 'highlight') {
+          renderHighlightText(scene, scene.text.length);
+        } else {
+          outputEl.textContent = scene.text;
+        }
+        arrowEl.classList.add('visible');
+        sceneTextComplete = true;
+        scheduleHint();
+      }
+
+      function goToScene(nextIdx) {
+        if (morphPhase !== null || nextIdx >= scenes.length) return;
+        clearTimeout(typeTimer);
+        clearHint();
+        arrowEl.classList.remove('visible');
+        playAdvanceChime();
+
+        outgoingCells = currentCells;
+        sceneIdx = nextIdx;
+        const sc = scenes[sceneIdx];
+        rows = sc.lines.length;
+        currentCells = buildCells(sc.lines, sc.focusX, sc.focusY);
+        morphStartTime = null;
+        lastMorphElapsed = 0;
+        morphPhase = 'break';
+        asciiFinished = false;
+        isTyping = false;
+        sceneTextComplete = false;
+      }
+
+      function render(ts) {
+        if (!startTime) startTime = ts;
+        const elapsed = (ts - startTime) / 1000;
+        let morphElapsed = 0;
+        if (morphPhase !== null) {
+          if (!morphStartTime) morphStartTime = ts;
+          morphElapsed = (ts - morphStartTime) / 1000;
+        }
+        const doneNow = drawAsciiFrame(elapsed, morphElapsed);
+
+        if (doneNow) {
+          if (morphPhase === 'break') {
+            outgoingCells = null;
+            morphPhase = 'build';
+            morphStartTime = ts;
+            lastMorphElapsed = 0;
+          } else if (!asciiFinished) {
+            asciiFinished = true;
+            if (morphPhase === 'build') {
+              morphPhase = null;
+              startTime = morphStartTime;
+            }
+            startSceneText(scenes[sceneIdx]);
+          }
+        }
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(() => {
+        stage.classList.add('visible');
+        requestAnimationFrame(render);
+      });
+
+      function goBackOrHome(e) {
+        const backUrl = popNavReturn();
+        navigateWithFade(backUrl || '/#menu', e, homeLink, false);
+      }
+
+      homeLink.addEventListener('click', goBackOrHome);
+      document.querySelectorAll('.nav-link-btn').forEach((btn) => {
+        btn.addEventListener('mouseenter', playMoveBeep);
+        btn.addEventListener('click', (e) => navigateWithFade(btn.getAttribute('href'), e, btn, true));
+      });
+
+      function handleAdvance() {
+        if (leaving || morphPhase !== null || !asciiFinished) return;
+        ensureAudio();
+        if (isTyping) {
+          finishSceneTextImmediately();
+          return;
+        }
+        if (sceneTextComplete && sceneIdx < scenes.length - 1) {
+          goToScene(sceneIdx + 1);
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        handleAdvance();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          goBackOrHome(null);
+          return;
+        }
+        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
+        handleAdvance();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>悪魔 :: get to know akuma!</title>
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        background-color: #000000;
+        color: #ffffff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        overflow: hidden;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #page-stage {
+        position: fixed;
+        inset: 0;
+        background-color: #000000;
+        container-type: size;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4cqh 6cqw;
+        transition: opacity 0.65s ease;
+      }
+      #page-stage.fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #page-stage.rotated-cw,
+      #page-stage.rotated-ccw {
+        left: 50%;
+        top: 50%;
+        right: auto;
+        bottom: auto;
+        width: 100dvh;
+        height: 100vw;
+      }
+      #page-stage.rotated-cw {
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+      #page-stage.rotated-ccw {
+        transform: translate(-50%, -50%) rotate(-90deg);
+      }
+      .home-link {
+        position: absolute;
+        left: clamp(18px, 4cqw, 40px);
+        top: clamp(16px, 4cqh, 36px);
+        color: #777777;
+        text-decoration: none;
+        font-size: clamp(8px, 1cqw, 12px);
+        transition: color 0.15s ease;
+        z-index: 10;
+      }
+      .home-link:hover {
+        color: #ffffff;
+      }
+      .dialog-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 78cqw;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(16px, 3.5cqh, 28px);
+      }
+      .sentence {
+        margin: 0;
+        width: 100%;
+        font-size: clamp(10px, 1.25cqw, 20px);
+        line-height: 2.1;
+        text-align: center;
+        word-break: break-word;
+      }
+      #typed-output {
+        white-space: pre-wrap;
+      }
+      .rpg-next-arrow {
+        display: none;
+        margin-left: 8px;
+        font-size: 0.85em;
+        opacity: 0;
+        animation: bounceArrow 0.7s steps(2, start) infinite;
+      }
+      .rpg-next-arrow.visible {
+        display: inline-block;
+        opacity: 1;
+      }
+      @keyframes bounceArrow {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(3px);
+        }
+      }
+      .inline-name-input {
+        width: min(260px, 36cqw);
+        background: transparent;
+        color: #ffffff;
+        border: none;
+        border-bottom: 2px solid #ffffff;
+        padding: 4px 6px;
+        margin-left: 8px;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(10px, 1.2cqw, 18px);
+        text-align: center;
+        outline: none;
+        vertical-align: baseline;
+      }
+      .input-area {
+        width: min(640px, 74cqw);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(14px, 3cqh, 22px);
+      }
+      .input-area.active {
+        display: flex;
+      }
+      .end-option {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        margin: clamp(16px, 3.2cqh, 26px) 0 0;
+        white-space: nowrap;
+        font-size: clamp(9px, 1.1cqw, 16px);
+        line-height: 1.9;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.65s ease;
+      }
+      .end-option.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .line-input {
+        width: 100%;
+        background: transparent;
+        color: #ffffff;
+        border: none;
+        border-bottom: 2px solid #ffffff;
+        padding: 8px 6px;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(9.5px, 1.1cqw, 16px);
+        line-height: 1.8;
+        text-align: center;
+        outline: none;
+      }
+      .link-btn {
+        display: inline-block;
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-style: italic;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        background: transparent;
+        border: none;
+        padding: 2px 4px;
+        font-size: clamp(9px, 1.1cqw, 16px);
+        line-height: inherit;
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .link-btn:hover,
+      .link-btn:focus-visible {
+        color: #8cc8ff;
+        outline: none;
+      }
+      .shatter-piece {
+        display: inline-block;
+        transition:
+          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.38s ease;
+        will-change: transform, opacity;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="page-stage">
+      <a class="home-link" id="home-link" href="/#menu">&lt; home</a>
+
+      <main class="dialog-wrap" aria-live="polite">
+        <p class="sentence" id="sentence-line"><span id="typed-output"></span><span id="next-arrow" class="rpg-next-arrow">▼</span></p>
+
+        <div class="input-area" id="name-actions">
+          <button type="button" id="name-submit" class="link-btn">continue</button>
+        </div>
+
+        <div class="input-area" id="msg-box">
+          <input
+            type="text"
+            id="visitor-msg"
+            class="line-input"
+            placeholder="________________________________________"
+            autocomplete="off"
+          />
+          <button type="button" id="msg-submit" class="link-btn">send</button>
+        </div>
+
+        <p class="end-option" id="end-option">
+          lets go <a href="/#menu" id="end-home-link" class="link-btn">home</a>?
+        </p>
+      </main>
+    </div>
+
+    <script src="/sfx.js"></script>
+    <script>
+      const stage = document.getElementById('page-stage');
+      const homeLink = document.getElementById('home-link');
+      const outputEl = document.getElementById('typed-output');
+      const arrowEl = document.getElementById('next-arrow');
+      const nameActions = document.getElementById('name-actions');
+      const nameSubmit = document.getElementById('name-submit');
+      const msgBox = document.getElementById('msg-box');
+      const msgInput = document.getElementById('visitor-msg');
+      const msgSubmit = document.getElementById('msg-submit');
+      const endOption = document.getElementById('end-option');
+      const endHomeLink = document.getElementById('end-home-link');
+
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let tiltDir = 'cw';
+      try {
+        tiltDir = sessionStorage.getItem('akuma_tilt_dir') || 'cw';
+      } catch (_) {}
+
+      function applyHorizontalOrientation() {
+        stage.classList.remove('rotated-cw', 'rotated-ccw');
+        const isTouchOrSmall =
+          window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+        if (isTouchOrSmall && window.innerHeight > window.innerWidth) {
+          stage.classList.add(tiltDir === 'ccw' ? 'rotated-ccw' : 'rotated-cw');
+        }
+      }
+
+      function updateTilt(dir) {
+        tiltDir = dir;
+        try {
+          sessionStorage.setItem('akuma_tilt_dir', dir);
+        } catch (_) {}
+        applyHorizontalOrientation();
+      }
+
+      let hasGravity = false;
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc || typeof acc.x !== 'number') return;
+        const gx = isIOS ? -acc.x : acc.x;
+        if (Math.abs(gx) > 4.5) {
+          hasGravity = true;
+          updateTilt(gx > 0 ? 'cw' : 'ccw');
+        }
+      });
+      window.addEventListener('deviceorientation', (e) => {
+        if (hasGravity) return;
+        if (typeof e.gamma !== 'number' || Math.abs(e.gamma) <= 22) return;
+        if (typeof e.beta === 'number' && Math.abs(e.beta) >= 70) return;
+        updateTilt(e.gamma < 0 ? 'cw' : 'ccw');
+      });
+
+      applyHorizontalOrientation();
+      window.addEventListener('resize', applyHorizontalOrientation);
+
+      function ensureAudio() {
+        if (window.akumaSfx) window.akumaSfx.ensure();
+      }
+      function beep() {
+        if (window.akumaSfx) window.akumaSfx.typeBeep();
+      }
+      function chime() {
+        if (window.akumaSfx) window.akumaSfx.advanceChime();
+      }
+
+      function shatterElement(el) {
+        const text = el.textContent;
+        el.textContent = '';
+        const pieces = [];
+        for (const ch of text) {
+          const span = document.createElement('span');
+          span.className = 'shatter-piece';
+          span.textContent = ch === ' ' ? '\u00A0' : ch;
+          el.appendChild(span);
+          pieces.push(span);
+        }
+        requestAnimationFrame(() => {
+          pieces.forEach((p) => {
+            const dx = (Math.random() - 0.5) * 90;
+            const dy = (Math.random() - 0.5) * 70 - 10;
+            const rot = (Math.random() - 0.5) * 140;
+            p.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(0.3)`;
+            p.style.opacity = '0';
+          });
+        });
+      }
+
+      const steps = [
+        { text: 'I really loved how you read all of that and ended up here', mode: 'advance' },
+        { text: "we should know more about eachother... don't you think?", mode: 'advance' },
+        { text: 'you are?', mode: 'name' },
+        { text: 'do you wish to leave some words for me??', mode: 'message' },
+        {
+          text: 'drop a follow or even a text for me at my ',
+          suffixLink: { label: 'socials', href: '/socials.html' },
+          afterText: ' ^^',
+          mode: 'advance',
+        },
+        { text: 'see you soon :)', mode: 'advance' },
+        { text: 'take care of yourself. ^^', mode: 'end' },
+      ];
+
+      function getNavStack() {
+        try {
+          const raw = sessionStorage.getItem('akuma_nav_stack');
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function pushNavReturn(url) {
+        try {
+          const stack = getNavStack();
+          stack.push(url);
+          sessionStorage.setItem('akuma_nav_stack', JSON.stringify(stack));
+        } catch (_) {}
+      }
+
+      function popNavReturn() {
+        try {
+          const stack = getNavStack();
+          if (!stack.length) return null;
+          const prev = stack.pop();
+          sessionStorage.setItem('akuma_nav_stack', JSON.stringify(stack));
+          return prev;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const initialStack = getNavStack();
+      if (initialStack.length > 0) {
+        homeLink.innerHTML = '&lt; back';
+        homeLink.setAttribute('href', initialStack[initialStack.length - 1]);
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const hasStepParam = urlParams.has('step');
+      const requestedStep = parseInt(urlParams.get('step') || '0', 10);
+      let stepIdx = Number.isFinite(requestedStep)
+        ? Math.min(steps.length - 1, Math.max(0, requestedStep))
+        : 0;
+      let isTyping = false;
+      let stepDone = false;
+      let typeTimer = null;
+      let endPromptTimer = null;
+      let leaving = false;
+      let activeNameInput = null;
+
+      function navigateWithFade(url, e, btnEl, opts = {}) {
+        if (e) e.preventDefault();
+        if (leaving) return;
+        leaving = true;
+        clearTimeout(endPromptTimer);
+        chime();
+        if (opts.pushStep) {
+          pushNavReturn(`/know-akuma.html?step=${stepIdx}`);
+        } else if (opts.clearStack) {
+          try {
+            sessionStorage.removeItem('akuma_nav_stack');
+          } catch (_) {}
+        }
+        if (btnEl) shatterElement(btnEl);
+        setTimeout(() => {
+          stage.classList.add('fade-out');
+          setTimeout(() => {
+            if (url === '/#menu' && window.self !== window.top) {
+              window.parent.postMessage({ type: 'akuma-return-home' }, '*');
+            } else {
+              window.location.href = url;
+            }
+          }, 550);
+        }, btnEl ? 300 : 0);
+      }
+
+      function goBackOrHome(e) {
+        const backUrl = popNavReturn();
+        navigateWithFade(backUrl || '/#menu', e, homeLink);
+      }
+
+      homeLink.addEventListener('click', goBackOrHome);
+      endHomeLink.addEventListener('click', (e) =>
+        navigateWithFade('/#menu', e, endHomeLink, { clearStack: true })
+      );
+
+      function renderFinishedStep(s) {
+        outputEl.textContent = s.text;
+        activeNameInput = null;
+
+        if (s.suffixLink) {
+          const a = document.createElement('a');
+          a.className = 'link-btn';
+          a.href = s.suffixLink.href;
+          a.textContent = s.suffixLink.label;
+          a.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigateWithFade(s.suffixLink.href, e, a, { pushStep: true });
+          });
+          outputEl.appendChild(a);
+          if (s.afterText) outputEl.appendChild(document.createTextNode(s.afterText));
+        }
+
+        if (s.mode === 'advance') {
+          arrowEl.classList.add('visible');
+        } else if (s.mode === 'name') {
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.id = 'visitor-name';
+          inp.className = 'inline-name-input';
+          inp.placeholder = '______________';
+          inp.autocomplete = 'off';
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              submitName();
+            }
+          });
+          outputEl.appendChild(inp);
+          activeNameInput = inp;
+          nameActions.classList.add('active');
+          setTimeout(() => inp.focus(), 50);
+        } else if (s.mode === 'message') {
+          msgBox.classList.add('active');
+          setTimeout(() => msgInput.focus(), 50);
+        } else if (s.mode === 'end') {
+          clearTimeout(endPromptTimer);
+          endPromptTimer = setTimeout(() => {
+            if (!leaving && stepIdx === steps.length - 1 && stepDone) {
+              endOption.classList.add('visible');
+            }
+          }, 5000);
+        }
+      }
+
+      function playStep(idx) {
+        const s = steps[idx];
+        clearTimeout(endPromptTimer);
+        outputEl.textContent = '';
+        arrowEl.classList.remove('visible');
+        nameActions.classList.remove('active');
+        msgBox.classList.remove('active');
+        endOption.classList.remove('visible');
+        activeNameInput = null;
+        isTyping = true;
+        stepDone = false;
+
+        const fullPlain =
+          s.text + (s.suffixLink ? s.suffixLink.label : '') + (s.afterText || '');
+        let i = 0;
+
+        function tick() {
+          if (i >= fullPlain.length) {
+            isTyping = false;
+            stepDone = true;
+            renderFinishedStep(s);
+            return;
+          }
+          const ch = fullPlain[i];
+          outputEl.textContent += ch;
+          if (ch !== ' ') beep();
+          i++;
+
+          if (i >= fullPlain.length) {
+            isTyping = false;
+            stepDone = true;
+            renderFinishedStep(s);
+            return;
+          }
+
+          let delay = 68;
+          if (ch === '.' || ch === '!' || ch === '?') delay = 220;
+          else if (ch === ' ') delay = 40;
+          typeTimer = setTimeout(tick, delay);
+        }
+        tick();
+      }
+
+      function advance(e) {
+        if (leaving) return;
+        const s = steps[stepIdx];
+        if (
+          e &&
+          (e.target.closest('a') ||
+            e.target.closest('input') ||
+            e.target.closest('textarea') ||
+            e.target.closest('button'))
+        ) {
+          return;
+        }
+        ensureAudio();
+
+        if (isTyping) {
+          clearTimeout(typeTimer);
+          isTyping = false;
+          stepDone = true;
+          renderFinishedStep(s);
+          return;
+        }
+
+        if (stepDone && s.mode === 'advance' && stepIdx < steps.length - 1) {
+          chime();
+          stepIdx++;
+          playStep(stepIdx);
+          return;
+        }
+
+        if (stepDone && s.mode === 'end') {
+          navigateWithFade('/#menu', null, null, { clearStack: true });
+        }
+      }
+
+      function submitName() {
+        ensureAudio();
+        chime();
+        shatterElement(nameSubmit);
+        try {
+          localStorage.setItem('akuma_visitor_name', activeNameInput ? activeNameInput.value.trim() : '');
+        } catch (_) {}
+        setTimeout(() => {
+          nameSubmit.textContent = 'continue';
+          stepIdx++;
+          playStep(stepIdx);
+        }, 320);
+      }
+
+      function submitMessage() {
+        ensureAudio();
+        chime();
+        shatterElement(msgSubmit);
+        try {
+          const visitorName = (localStorage.getItem('akuma_visitor_name') || '').trim();
+          const visitorMsg = msgInput.value.trim();
+          const payload = {
+            name: visitorName || 'anon',
+            message: visitorMsg,
+            ts: new Date().toISOString(),
+          };
+          const existing = JSON.parse(localStorage.getItem('akuma_visitor_messages') || '[]');
+          existing.push(payload);
+          localStorage.setItem('akuma_visitor_messages', JSON.stringify(existing));
+
+          if (visitorName || visitorMsg) {
+            fetch('https://api.web3forms.com/submit', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+              },
+              body: JSON.stringify({
+                access_key: '031bb22f-e179-4aa6-ad21-2c5bca29cdae',
+                subject: `akumaisgone.com :: message from ${visitorName || 'anon'}`,
+                from_name: visitorName || 'anon',
+                name: visitorName || 'anon',
+                message: visitorMsg || '(no message left)',
+              }),
+              keepalive: true,
+            }).catch(() => {});
+          }
+        } catch (_) {}
+        setTimeout(() => {
+          msgSubmit.textContent = 'send';
+          stepIdx++;
+          playStep(stepIdx);
+        }, 320);
+      }
+
+      nameSubmit.addEventListener('click', submitName);
+      msgSubmit.addEventListener('click', submitMessage);
+      msgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitMessage();
+        }
+      });
+
+      document.addEventListener('click', advance);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          goBackOrHome(null);
+          return;
+        }
+        if (
+          document.activeElement === activeNameInput ||
+          document.activeElement === msgInput
+        ) {
+          return;
+        }
+        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
+        advance();
+      });
+
+      if (hasStepParam) {
+        stepDone = true;
+        isTyping = false;
+        renderFinishedStep(steps[stepIdx]);
+      } else {
+        setTimeout(() => playStep(0), 300);
+      }
+    </script>
+  </body>
+</html>
