@@ -166,4 +166,124 @@
     engine.ensure();
   }
   window.akumaSfx = engine;
+
+  function setupVerticalMonitorAdvisory() {
+    if (window.self !== window.top) return;
+    if (document.getElementById('pc-vertical-advisory')) return;
+
+    const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
+    const isDismissed = () => {
+      try {
+        return sessionStorage.getItem('akuma_pc_portrait_ok') === '1';
+      } catch (_) {
+        return false;
+      }
+    };
+
+    const style = document.createElement('style');
+    style.textContent = `
+      #pc-vertical-advisory {
+        position: fixed;
+        inset: 0;
+        background: #000000;
+        color: #ffffff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        padding: 32px;
+        text-align: center;
+        z-index: 99999;
+      }
+      #pc-vertical-advisory.active {
+        display: flex;
+      }
+      .pc-screen-icon {
+        width: 74px;
+        height: 46px;
+        border: 3px solid #ffffff;
+        border-radius: 4px;
+        position: relative;
+        box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+        animation: tiltMonitor 3.6s ease-in-out infinite;
+      }
+      .pc-screen-icon::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -11px;
+        transform: translateX(-50%);
+        width: 24px;
+        height: 3px;
+        background: #ffffff;
+      }
+      @keyframes tiltMonitor {
+        0%, 20% { transform: rotate(-90deg); }
+        50%, 80% { transform: rotate(0deg); }
+        100% { transform: rotate(-90deg); }
+      }
+      .pc-adv-title {
+        font-size: clamp(12px, 1.8vw, 20px);
+        line-height: 1.8;
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+      }
+      .pc-adv-sub {
+        max-width: min(620px, 86vw);
+        font-size: clamp(8.5px, 1.1vw, 13px);
+        color: #b5b5b5;
+        line-height: 2;
+      }
+      .pc-adv-skip {
+        margin-top: 8px;
+        font-size: clamp(7px, 0.85vw, 10px);
+        color: #666666;
+        letter-spacing: 0.05em;
+      }
+    `;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'pc-vertical-advisory';
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.innerHTML = `
+      <div class="pc-screen-icon"></div>
+      <div class="pc-adv-title">ROTATE YOUR SCREEN</div>
+      <div class="pc-adv-sub">it is advised to open this site on a horizontally placed screen</div>
+      <div class="pc-adv-skip">(click anywhere to continue anyway)</div>
+    `;
+
+    function update() {
+      const verticalPc = !isCoarsePointer() && window.innerHeight > window.innerWidth && !isDismissed();
+      overlay.classList.toggle('active', verticalPc);
+    }
+
+    overlay.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      engine.ensure();
+      engine.advanceChime();
+      try {
+        sessionStorage.setItem('akuma_pc_portrait_ok', '1');
+      } catch (_) {}
+      overlay.classList.remove('active');
+    });
+
+    const mount = () => {
+      if (!document.head || !document.body) return;
+      document.head.appendChild(style);
+      document.body.appendChild(overlay);
+      update();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mount);
+    } else {
+      mount();
+    }
+    window.addEventListener('resize', update);
+  }
+
+  setupVerticalMonitorAdvisory();
 })();

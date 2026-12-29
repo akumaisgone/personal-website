@@ -183,7 +183,7 @@
       function applyHorizontalOrientation() {
         stage.classList.remove('rotated-cw', 'rotated-ccw');
         const isTouchOrSmall =
-          window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+          window.matchMedia('(pointer: coarse)').matches;
         if (isTouchOrSmall && window.innerHeight > window.innerWidth) {
           stage.classList.add(tiltDir === 'ccw' ? 'rotated-ccw' : 'rotated-cw');
         }

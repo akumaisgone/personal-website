@@ -369,7 +369,7 @@
 
       function isVirtualLandscape() {
         const isTouchOrSmall =
-          window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+          window.matchMedia('(pointer: coarse)').matches;
         return isTouchOrSmall && window.innerHeight > window.innerWidth;
       }
 
@@ -780,6 +780,7 @@
         const msg = scene.text;
 
         function step() {
+          if (!isTyping) return;
           if (i >= msg.length) {
             isTyping = false;
             arrowEl.classList.add('visible');
@@ -803,7 +804,7 @@
           typeTimer = setTimeout(step, delay);
         }
 
-        setTimeout(step, 250);
+        typeTimer = setTimeout(step, 250);
       }
 
       function finishSceneTextImmediately() {

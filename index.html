@@ -341,17 +341,18 @@
         <a class="menu-item" href="/about.html"><span class="menu-cursor">▶</span><span>about me</span></a>
         <a class="menu-item" href="/diary.html"><span class="menu-cursor">▶</span><span>diary</span></a>
         <a class="menu-item" href="/socials.html"><span class="menu-cursor">▶</span><span>socials</span></a>
-        <a class="menu-item" href="/donate.html"><span class="menu-cursor">▶</span><span>donate</span></a>
+        <a class="menu-item" href="/donate.html"><span class="menu-cursor">▶</span><span>donate :3</span></a>
         <a class="menu-item" href="/photos.html"><span class="menu-cursor">▶</span><span>photo album</span></a>
         <a class="menu-item" href="/projects.html"><span class="menu-cursor">▶</span><span>projects</span></a>
         <a class="menu-item" href="/note.html"><span class="menu-cursor">▶</span><span>leave a note for me!</span></a>
+        <a class="menu-item" href="https://discord.gg/rGutHHQFy" target="_blank" rel="noopener noreferrer"><span class="menu-cursor">▶</span><span>Join my discord!</span></a>
         <a class="menu-item" href="/explore.html"><span class="menu-cursor">▶</span><span>more to explore :P</span></a>
       </nav>
     </main>
 
     <div id="rotate-overlay" aria-hidden="true">
       <div class="rotate-phone-icon"></div>
-      <div class="rotate-title">ROTATE YOUR PHONE</div>
+      <div class="rotate-title">ROTATE YOUR DEVICE</div>
       <div class="rotate-skip">(tap anywhere to continue)</div>
     </div>
 
@@ -645,6 +646,17 @@
             sessionStorage.removeItem('akuma_nav_stack');
           } catch (_) {}
           const href = item.getAttribute('href');
+          if (href && /^https?:\/\//i.test(href)) {
+            window.open(href, '_blank', 'noopener,noreferrer');
+            shatterElement(item);
+            setTimeout(() => {
+              if (item.dataset.origHtml) item.innerHTML = item.dataset.origHtml;
+              item.classList.add('shown');
+              navigating = false;
+              setSelectedMenu(idx, false);
+            }, 600);
+            return;
+          }
           shatterElement(item);
           setTimeout(() => {
             document.getElementById('main-page').classList.add('fade-out');
@@ -813,7 +825,7 @@
 
       function isMobilePortrait() {
         const isTouchOrSmall =
-          window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+          window.matchMedia('(pointer: coarse)').matches;
         return isTouchOrSmall && window.innerHeight > window.innerWidth;
       }
 
