@@ -197,6 +197,23 @@
           opacity 0.38s ease;
         will-change: transform, opacity;
       }
+      .msg-status {
+        margin: 0;
+        min-height: 1.8em;
+        font-size: clamp(8.5px, 1.05cqw, 15px);
+        line-height: 1.8;
+        text-align: center;
+        display: none;
+      }
+      .msg-status.visible {
+        display: block;
+      }
+      .msg-status.ok {
+        color: #b8ffbf;
+      }
+      .msg-status.err {
+        color: #ff6b6b;
+      }
     </style>
   </head>
   <body>
@@ -219,6 +236,7 @@
             autocomplete="off"
           />
           <button type="button" id="msg-submit" class="link-btn">send</button>
+          <p class="msg-status" id="msg-status" aria-live="polite"></p>
         </div>
 
         <p class="end-option" id="end-option">
@@ -238,6 +256,7 @@
       const msgBox = document.getElementById('msg-box');
       const msgInput = document.getElementById('visitor-msg');
       const msgSubmit = document.getElementById('msg-submit');
+      const msgStatus = document.getElementById('msg-status');
       const endOption = document.getElementById('end-option');
       const endHomeLink = document.getElementById('end-home-link');
 
@@ -380,6 +399,7 @@
       let typeTimer = null;
       let endPromptTimer = null;
       let leaving = false;
+      let sendingMsg = false;
       let activeNameInput = null;
 
       function navigateWithFade(url, e, btnEl, opts = {}) {
@@ -474,6 +494,12 @@
         arrowEl.classList.remove('visible');
         nameActions.classList.remove('active');
         msgBox.classList.remove('active');
+        msgStatus.textContent = '';
+        msgStatus.className = 'msg-status';
+        msgSubmit.style.display = '';
+        msgSubmit.disabled = false;
+        msgInput.disabled = false;
+        sendingMsg = false;
         endOption.classList.remove('visible');
         activeNameInput = null;
         isTyping = true;
@@ -558,13 +584,15 @@
         }, 320);
       }
 
-      function submitMessage() {
+      async function submitMessage() {
+        if (sendingMsg) return;
         ensureAudio();
         chime();
-        shatterElement(msgSubmit);
+
+        const visitorName = (localStorage.getItem('akuma_visitor_name') || '').trim();
+        const visitorMsg = msgInput.value.trim();
+
         try {
-          const visitorName = (localStorage.getItem('akuma_visitor_name') || '').trim();
-          const visitorMsg = msgInput.value.trim();
           const payload = {
             name: visitorName || 'anon',
             message: visitorMsg,
@@ -573,30 +601,70 @@
           const existing = JSON.parse(localStorage.getItem('akuma_visitor_messages') || '[]');
           existing.push(payload);
           localStorage.setItem('akuma_visitor_messages', JSON.stringify(existing));
-
-          if (visitorName || visitorMsg) {
-            fetch('https://api.web3forms.com/submit', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-              },
-              body: JSON.stringify({
-                access_key: '031bb22f-e179-4aa6-ad21-2c5bca29cdae',
-                subject: `akumaisgone.com :: message from ${visitorName || 'anon'}`,
-                from_name: visitorName || 'anon',
-                name: visitorName || 'anon',
-                message: visitorMsg || '(no message left)',
-              }),
-              keepalive: true,
-            }).catch(() => {});
-          }
         } catch (_) {}
+
+        shatterElement(msgSubmit);
+
+        if (!visitorName && !visitorMsg) {
+          setTimeout(() => {
+            msgSubmit.textContent = 'send';
+            stepIdx++;
+            playStep(stepIdx);
+          }, 320);
+          return;
+        }
+
+        sendingMsg = true;
+        msgSubmit.disabled = true;
+        msgInput.disabled = true;
+        msgStatus.textContent = '';
+        msgStatus.className = 'msg-status';
+        const startedAt = performance.now();
+
+        let sentOk = false;
+        try {
+          const res = await fetch('https://sendm8.com/f/z1b9wj0xa4', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              _subject: `akumaisgone.com :: message from ${visitorName || 'anon'}`,
+              name: visitorName || 'anon',
+              message: visitorMsg || '(no message left)',
+            }),
+          });
+          sentOk = res.ok;
+        } catch (_) {
+          sentOk = false;
+        }
+
+        const waitMs = Math.max(0, 320 - (performance.now() - startedAt));
         setTimeout(() => {
-          msgSubmit.textContent = 'send';
-          stepIdx++;
-          playStep(stepIdx);
-        }, 320);
+          if (sentOk) {
+            msgSubmit.style.display = 'none';
+            msgStatus.textContent = 'message sent ^^';
+            msgStatus.className = 'msg-status visible ok';
+            chime();
+            setTimeout(() => {
+              msgSubmit.textContent = 'send';
+              msgSubmit.style.display = '';
+              sendingMsg = false;
+              msgSubmit.disabled = false;
+              msgInput.disabled = false;
+              stepIdx++;
+              playStep(stepIdx);
+            }, 1400);
+          } else {
+            msgSubmit.textContent = 'send';
+            msgStatus.textContent = "couldn't send... TwT try socials instead";
+            msgStatus.className = 'msg-status visible err';
+            sendingMsg = false;
+            msgSubmit.disabled = false;
+            msgInput.disabled = false;
+          }
+        }, waitMs);
       }
 
       nameSubmit.addEventListener('click', submitName);
