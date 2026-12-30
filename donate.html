@@ -521,6 +521,7 @@
       </section>
     </div>
 
+    <script src="/session-state.js"></script>
     <script src="/sfx.js"></script>
     <script>
       const stage = document.getElementById('page-stage');
@@ -533,6 +534,7 @@
       const countrySubmit = document.getElementById('country-submit');
 
       const optionsStage = document.getElementById('options-stage');
+      const optionsPanelEl = document.querySelector('.options-panel');
       const canvas = document.getElementById('canvas-stage');
       const ctx = canvas.getContext('2d');
       const optionsHeading = document.getElementById('options-heading');
@@ -758,7 +760,33 @@
       let optionsOutroTimer = null;
       let optionsListTimers = [];
       let lastClickAt = 0;
-      let justSkippedAt = 0;
+      let justSkippedAt = -1000;
+      let activeChoiceKey = null;
+      let donateState = (window.akumaSession && window.akumaSession.get('donate')) || {};
+
+      function saveDonatePatch(patch) {
+        donateState = Object.assign({}, donateState, patch);
+        if (window.akumaSession) {
+          window.akumaSession.save('donate', donateState);
+        }
+      }
+
+      if (optionsPanelEl) {
+        let scrollRaf = null;
+        optionsPanelEl.addEventListener(
+          'scroll',
+          () => {
+            if (!activeChoiceKey || scrollRaf) return;
+            scrollRaf = requestAnimationFrame(() => {
+              scrollRaf = null;
+              const prevScrolls = Object.assign({}, donateState.optionsScroll || {});
+              prevScrolls[activeChoiceKey] = optionsPanelEl.scrollTop;
+              saveDonatePatch({ optionsScroll: prevScrolls });
+            });
+          },
+          { passive: true }
+        );
+      }
 
       function clearOptionsTypingTimers() {
         clearTimeout(optionsHeadingTimer);
@@ -949,6 +977,18 @@
         qrStage.classList.add('active');
 
         const msg = 'scan the qr code below! ^^';
+        const qrAlreadySeen = Boolean(donateState.seenQr && donateState.seenQr[dlName]);
+        const nextQrMap = Object.assign({}, donateState.seenQr || {}, { [dlName]: true });
+        saveDonatePatch({ seenQr: nextQrMap });
+
+        if (qrAlreadySeen) {
+          qrTyping = false;
+          qrCaption.textContent = msg;
+          qrImg.classList.add('visible');
+          qrDownload.classList.add('visible');
+          return;
+        }
+
         let i = 0;
         qrTyping = true;
         lastClickAt = 0;
@@ -1166,6 +1206,43 @@
         chime();
         shatterElement(countrySubmit);
         populateOptions(chosen);
+
+        const choiceKey = chosen.toLowerCase() === 'india' ? 'india' : 'intl';
+        activeChoiceKey = choiceKey;
+        const alreadySeenChoice = Boolean(
+          donateState.seenOptions && donateState.seenOptions[choiceKey]
+        );
+        const nextSeenMap = Object.assign({}, donateState.seenOptions || {}, {
+          [choiceKey]: true,
+        });
+        saveDonatePatch({ seenOptions: nextSeenMap });
+
+        if (alreadySeenChoice) {
+          introStage.classList.remove('active', 'fade-out');
+          currentView = 'options';
+          optionsStage.classList.add('active');
+          clearOptionsTypingTimers();
+          optionsHeading.textContent = OPTIONS_HEADING_TEXT;
+          const listItems = Array.from(optionsList.querySelectorAll('.option-item'));
+          listItems.forEach((li) => li.classList.add('shown'));
+          menuReady = true;
+          setSelectedOption(0, false);
+          renderOutroFinal();
+          startTime = performance.now() - 10000;
+          lastElapsed = 10;
+          asciiFinished = true;
+          asciiRunning = true;
+          resize();
+          if (
+            optionsPanelEl &&
+            donateState.optionsScroll &&
+            Number.isFinite(donateState.optionsScroll[choiceKey])
+          ) {
+            optionsPanelEl.scrollTop = donateState.optionsScroll[choiceKey];
+          }
+          requestAnimationFrame(renderAscii);
+          return;
+        }
 
         setTimeout(() => {
           introStage.classList.add('fade-out');

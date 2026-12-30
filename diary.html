@@ -36,11 +36,15 @@
         inset: 0;
         background-color: #000000;
         container-type: size;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4cqh 6cqw;
-        overflow-y: auto;
+        opacity: 0;
+        transition: opacity 0.55s ease;
+      }
+      #page-stage.visible {
+        opacity: 1;
+      }
+      #page-stage.fade-out {
+        opacity: 0;
+        pointer-events: none;
       }
       #page-stage.rotated-cw,
       #page-stage.rotated-ccw {
@@ -57,49 +61,55 @@
       #page-stage.rotated-ccw {
         transform: translate(-50%, -50%) rotate(-90deg);
       }
-      .wrap {
-        width: 100%;
-        max-width: 78cqw;
+
+      /* Shared Layer Behaviour */
+      .layer {
+        position: absolute;
+        inset: 0;
+        display: none;
         opacity: 0;
-        transition: opacity 0.6s ease;
+        transition: opacity 0.5s ease;
       }
-      .wrap.visible {
+      .layer.active {
+        display: flex;
         opacity: 1;
       }
-      .wrap.fade-out {
+      .layer.fade-out {
         opacity: 0;
+        pointer-events: none;
       }
-      .home-link {
+
+      /* Top Nav Links */
+      .home-link,
+      .mobile-menu-link {
+        color: #b0b0b0;
+        text-shadow:
+          0 0 6px #000000,
+          0 0 12px #000000;
+        text-decoration: none;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(8px, 0.95cqw, 12px);
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .home-link:hover,
+      .home-link:focus-visible,
+      .mobile-menu-link:hover,
+      .mobile-menu-link:focus-visible {
+        color: #ffffff;
+        outline: none;
+      }
+      .intro-home {
         position: absolute;
         left: clamp(16px, 3.5cqw, 36px);
         top: clamp(14px, 3.5cqh, 32px);
-        color: #9a9a9a;
-        text-decoration: none;
-        font-size: clamp(9px, 1.1cqw, 14px);
-        transition: color 0.15s ease, text-shadow 0.15s ease;
-        cursor: pointer;
-        z-index: 20;
+        z-index: 25;
       }
-      .home-link:hover {
-        color: #ffffff;
-        text-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
-      }
-      .shatter-piece {
-        display: inline-block;
-        transition:
-          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 0.38s ease;
-        will-change: transform, opacity;
-      }
-      p {
-        margin: 0;
-        color: #ffffff;
-        font-size: clamp(9.5px, 1.2cqw, 18px);
-        line-height: 2.1;
-        text-align: center;
-        white-space: pre-wrap;
-        word-break: break-word;
-      }
+
+      /* Shatter + Links */
       .link-btn {
         display: inline-block;
         color: #4da6ff;
@@ -117,18 +127,57 @@
       }
       .link-btn:hover,
       .link-btn:focus-visible {
-        color: #8cc8ff;
+        color: #ffe14d;
         outline: none;
       }
+      .shatter-piece {
+        display: inline-block;
+        transition:
+          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.38s ease;
+        will-change: transform, opacity;
+      }
+
+      /* 1. Opening Intro + ASCII Only */
+      #intro-layer {
+        z-index: 20;
+      }
+      #intro-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .rpg-dialog {
+        position: absolute;
+        left: 5cqw;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 45cqw;
+        text-align: left;
+        color: #ffffff;
+        font-size: clamp(9px, 1.15cqw, 18px);
+        line-height: 2;
+        z-index: 10;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      .rpg-dialog.active {
+        opacity: 1;
+      }
+      .rpg-text {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
       .rpg-next-arrow {
-        display: none;
+        display: inline-block;
         margin-left: 8px;
         font-size: 0.85em;
         opacity: 0;
         animation: bounceArrow 0.7s steps(2, start) infinite;
       }
       .rpg-next-arrow.visible {
-        display: inline-block;
         opacity: 1;
       }
       @keyframes bounceArrow {
@@ -140,37 +189,658 @@
           transform: translateY(3px);
         }
       }
+      .continue-prompt {
+        display: block;
+        margin-top: clamp(14px, 3cqh, 24px);
+        color: #b8b8b8;
+        font-size: clamp(7px, 0.72cqw, 11px);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        opacity: 0;
+        text-shadow: 0 0 8px #000000, 0 0 14px #000000;
+        transition: opacity 0.6s ease;
+      }
+      .continue-prompt.visible {
+        opacity: 1;
+        animation: pulsePrompt 1.8s ease-in-out infinite;
+      }
+      @keyframes pulsePrompt {
+        0%,
+        100% {
+          opacity: 0.95;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      /* 2. Main RPG Save-File Screen (No ASCII) */
+      #main-layer {
+        flex-direction: column;
+        z-index: 10;
+      }
+      .top-bar {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: clamp(12px, 2.8cqh, 24px) clamp(16px, 3.5cqw, 36px) clamp(10px, 2.1cqh, 18px);
+        border-bottom: 1px solid #ffffff;
+      }
+      .top-left {
+        display: flex;
+        align-items: center;
+        gap: clamp(14px, 2.5cqw, 28px);
+        min-width: 0;
+      }
+      .header-title {
+        font-size: clamp(8px, 1cqw, 13px);
+        color: #ffffff;
+        white-space: nowrap;
+      }
+      .header-sub {
+        font-size: clamp(7px, 0.78cqw, 10px);
+        color: #b8b8b8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 0 0 auto;
+      }
+      .mobile-menu-link {
+        display: none;
+        color: #4da6ff;
+        font-style: italic;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .mobile-menu-link:hover {
+        color: #ffe14d;
+      }
+
+      .main-split {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        position: relative;
+      }
+
+      /* Left Wide: Entry List */
+      .list-pane {
+        flex: 1 1 65%;
+        min-width: 0;
+        height: 100%;
+        overflow-y: auto;
+        padding: clamp(8px, 2cqh, 18px) clamp(16px, 3.5cqw, 36px) clamp(24px, 5cqh, 40px);
+        scrollbar-width: thin;
+        scrollbar-color: #555555 #000000;
+      }
+      .entry-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .entry-row {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity 0.24s ease, transform 0.24s ease;
+      }
+      .entry-row.shown {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .entry-btn {
+        width: 100%;
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(8px, 1cqw, 14px);
+        padding: clamp(10px, 2.2cqh, 18px) 4px;
+        background: transparent;
+        border: none;
+        text-align: left;
+        color: #ffffff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        cursor: pointer;
+        transition: transform 0.14s ease, color 0.14s ease;
+      }
+      .entry-row.selected .entry-btn,
+      .entry-btn:hover,
+      .entry-btn:focus-visible {
+        transform: translateX(8px);
+        outline: none;
+      }
+      .entry-cursor {
+        flex: 0 0 1.1em;
+        color: #ffe14d;
+        opacity: 0;
+        font-size: clamp(8px, 0.95cqw, 13px);
+        line-height: 1.8;
+      }
+      .entry-row.selected .entry-cursor,
+      .entry-btn:hover .entry-cursor,
+      .entry-btn:focus-visible .entry-cursor {
+        opacity: 1;
+        animation: menuCursorBlink 0.7s steps(2, start) infinite;
+      }
+      @keyframes menuCursorBlink {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(3px);
+        }
+      }
+      .entry-content {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(6px, 1.3cqh, 11px);
+      }
+      .entry-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: clamp(8px, 1.1cqw, 14px);
+      }
+      .entry-weekday,
+      .entry-date {
+        color: #b8b8b8;
+        font-size: clamp(8px, 0.95cqw, 13px);
+      }
+      .entry-title {
+        color: #ffffff;
+        font-size: clamp(8.5px, 1.05cqw, 15px);
+        line-height: 1.7;
+        word-break: break-word;
+      }
+      .entry-row.selected:not(.locked) .entry-title,
+      .entry-row:not(.locked) .entry-btn:hover .entry-title,
+      .entry-row.selected:not(.locked) .entry-date {
+        color: #ffe14d;
+      }
+      .entry-tags {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: clamp(8px, 1cqw, 14px);
+        font-size: clamp(7px, 0.78cqw, 11px);
+        color: #4da6ff;
+        line-height: 1.6;
+      }
+      .entry-series {
+        color: #dcdcdc;
+      }
+
+      /* Locked Rows: Fixed uniform grey bars + countdown */
+      .entry-row.locked .entry-btn,
+      .entry-row.locked .entry-weekday,
+      .entry-row.locked .entry-date,
+      .entry-row.locked .entry-cursor {
+        color: #666666;
+        cursor: default;
+      }
+      .redacted-bars {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        vertical-align: middle;
+      }
+      .redacted-bar {
+        display: inline-block;
+        height: 1.05em;
+        background-color: #3a3a3a;
+      }
+      .redacted-bar.long {
+        width: clamp(90px, 16cqw, 200px);
+      }
+      .redacted-bar.short {
+        width: clamp(44px, 7cqw, 90px);
+      }
+      .unlock-countdown {
+        font-size: clamp(7px, 0.78cqw, 11px);
+        color: #777777;
+        line-height: 1.7;
+      }
+      .entry-row.locked.nudge .entry-btn {
+        animation: lockedNudge 0.28s steps(2, start);
+      }
+      @keyframes lockedNudge {
+        0%,
+        100% {
+          transform: translateX(8px);
+        }
+        25% {
+          transform: translateX(4px);
+        }
+        75% {
+          transform: translateX(12px);
+        }
+      }
+      .empty-state {
+        padding: 8cqh 2cqw;
+        text-align: center;
+        color: #b8b8b8;
+        font-size: clamp(8.5px, 0.95cqw, 13px);
+        line-height: 2;
+      }
+
+      /* Right Narrow: Sidebar */
+      .sidebar-pane {
+        flex: 0 0 35%;
+        max-width: 440px;
+        height: 100%;
+        overflow-y: auto;
+        border-left: 1px solid #ffffff;
+        padding: clamp(10px, 2.2cqh, 20px) clamp(14px, 2.4cqw, 26px) clamp(24px, 5cqh, 40px);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(14px, 2.6cqh, 22px);
+        scrollbar-width: thin;
+        scrollbar-color: #555555 #000000;
+      }
+      .sidebar-mobile-head {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #ffffff;
+      }
+      .side-section {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(8px, 1.4cqh, 12px);
+        padding-bottom: clamp(12px, 2.2cqh, 18px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+      }
+      .side-section:last-child {
+        border-bottom: none;
+      }
+      .side-title {
+        margin: 0;
+        font-size: clamp(7.5px, 0.85cqw, 11px);
+        color: #ffffff;
+        letter-spacing: 0.04em;
+      }
+
+      /* Month Calendar */
+      .cal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: clamp(8px, 0.9cqw, 12px);
+      }
+      .cal-nav,
+      .cal-month-label {
+        background: transparent;
+        border: none;
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: inherit;
+        cursor: pointer;
+        padding: 2px 6px;
+      }
+      .cal-month-label {
+        color: #ffffff;
+      }
+      .cal-nav:hover,
+      .cal-month-label:hover,
+      .cal-month-label.active {
+        color: #ffe14d;
+      }
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 3px;
+        text-align: center;
+      }
+      .cal-dow {
+        font-size: clamp(6.5px, 0.72cqw, 10px);
+        color: #777777;
+        padding-bottom: 4px;
+      }
+      .cal-day {
+        background: transparent;
+        border: none;
+        color: #888888;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(7px, 0.76cqw, 10px);
+        padding: 4px 2px;
+        cursor: default;
+        line-height: 1.4;
+      }
+      .cal-day.has-entry {
+        color: #ffe14d;
+        cursor: pointer;
+      }
+      .cal-day.has-entry:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .cal-day.today {
+        color: #4da6ff;
+        border-bottom: 2px solid #4da6ff;
+      }
+      .cal-day.today.has-entry {
+        color: #4da6ff;
+        cursor: pointer;
+      }
+      .cal-day.selected-day {
+        outline: 1px solid #ffe14d;
+      }
+
+      /* Search Input */
+      .search-input {
+        width: 100%;
+        background: transparent;
+        color: #ffffff;
+        border: none;
+        border-bottom: 1px solid #ffffff;
+        padding: 6px 4px;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(7.5px, 0.85cqw, 12px);
+        line-height: 1.6;
+        outline: none;
+      }
+      .search-input::placeholder {
+        color: #666666;
+      }
+      .search-input:focus {
+        border-bottom-color: #ffe14d;
+      }
+
+      /* Tags / Series / Archive Lists */
+      .chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+      }
+      .stack-list {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .filter-btn {
+        background: transparent;
+        border: none;
+        padding: 0;
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-style: italic;
+        font-size: clamp(7px, 0.78cqw, 11px);
+        line-height: 1.6;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .filter-btn:hover,
+      .filter-btn.active {
+        color: #ffe14d;
+      }
+
+      /* Compact Mobile Landscape Mode */
+      #page-stage.compact-mobile .mobile-menu-link {
+        display: inline-block;
+      }
+      #page-stage.compact-mobile .list-pane {
+        flex: 1 1 100%;
+      }
+      #page-stage.compact-mobile .entry-title {
+        font-size: clamp(9px, 1.35cqw, 14px);
+      }
+      #page-stage.compact-mobile .entry-date,
+      #page-stage.compact-mobile .entry-weekday {
+        font-size: clamp(8.5px, 1.2cqw, 12px);
+      }
+      #page-stage.compact-mobile .entry-tags,
+      #page-stage.compact-mobile .unlock-countdown {
+        font-size: clamp(7.5px, 1cqw, 11px);
+      }
+      #page-stage.compact-mobile .sidebar-pane {
+        position: absolute;
+        inset: 0;
+        max-width: none;
+        width: 100%;
+        border-left: none;
+        background-color: #000000;
+        z-index: 35;
+        display: none;
+      }
+      #page-stage.compact-mobile .sidebar-pane.open {
+        display: flex;
+      }
+      #page-stage.compact-mobile .sidebar-mobile-head {
+        display: flex;
+      }
+      #page-stage.compact-mobile .side-title,
+      #page-stage.compact-mobile .cal-header {
+        font-size: clamp(9px, 1.25cqw, 13px);
+      }
+      #page-stage.compact-mobile .filter-btn,
+      #page-stage.compact-mobile .cal-day,
+      #page-stage.compact-mobile .search-input {
+        font-size: clamp(8.5px, 1.15cqw, 12px);
+      }
+
+      /* 3. Centered Entry Reader (No ASCII) */
+      #reader-layer {
+        z-index: 40;
+        flex-direction: column;
+        background-color: #000000;
+      }
+      .reader-top {
+        flex: 0 0 auto;
+        padding: clamp(14px, 3.2cqh, 28px) clamp(16px, 3.5cqw, 36px) 8px;
+      }
+      .reader-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: clamp(12px, 3cqh, 28px) clamp(20px, 6cqw, 64px) clamp(40px, 8cqh, 72px);
+        scrollbar-width: thin;
+        scrollbar-color: #555555 #000000;
+      }
+      .reader-inner {
+        width: 100%;
+        max-width: min(740px, 80cqw);
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(14px, 3cqh, 24px);
+      }
+      .reader-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        font-size: clamp(7.5px, 0.9cqw, 12px);
+        color: #b8b8b8;
+        padding-bottom: clamp(10px, 2cqh, 16px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+      }
+      .reader-meta .meta-date {
+        color: #ffe14d;
+      }
+      .reader-meta .meta-tags {
+        color: #4da6ff;
+      }
+      .reader-title {
+        margin: 0;
+        color: #ffffff;
+        font-size: clamp(10.5px, 1.35cqw, 20px);
+        line-height: 1.9;
+        min-height: 1.9em;
+        word-break: break-word;
+      }
+      .reader-body {
+        color: #dcdcdc;
+        font-size: clamp(8.5px, 1.02cqw, 14px);
+        line-height: 2.1;
+        opacity: 0;
+        transition: opacity 0.55s ease;
+        word-break: break-word;
+      }
+      .reader-body.visible {
+        opacity: 1;
+      }
+      .reader-body p {
+        margin: 0 0 1.5em;
+      }
+      .reader-body p:last-child {
+        margin-bottom: 0;
+      }
+      #page-stage.compact-mobile .reader-inner {
+        max-width: 90cqw;
+      }
+      #page-stage.compact-mobile .reader-title {
+        font-size: clamp(10.5px, 1.6cqw, 16px);
+      }
+      #page-stage.compact-mobile .reader-body {
+        font-size: clamp(9px, 1.3cqw, 13px);
+      }
     </style>
   </head>
   <body>
     <div id="page-stage">
-      <a class="home-link" id="home-link" href="/#menu">&lt; home</a>
-      <main class="wrap" id="wrap">
-        <p><span id="typed"></span><span id="next-arrow" class="rpg-next-arrow">▼</span></p>
-      </main>
+      <!-- 1. Opening Intro + Proportional ASCII (Intro Only) -->
+      <section class="layer" id="intro-layer" aria-label="Diary intro">
+        <canvas id="intro-canvas"></canvas>
+        <a class="home-link intro-home" id="intro-home-link" href="/#menu">&lt; home</a>
+        <div class="rpg-dialog" id="rpg-dialog" aria-live="polite">
+          <p class="rpg-text"><span id="rpg-output"></span><span id="rpg-arrow" class="rpg-next-arrow">▼</span></p>
+          <span id="continue-prompt" class="continue-prompt">(click anywhere to continue)</span>
+        </div>
+      </section>
+
+      <!-- 2. Main RPG Save-File Screen (Wide List Left, Narrow Sidebar Right) -->
+      <section class="layer" id="main-layer" aria-label="Diary save files">
+        <header class="top-bar">
+          <div class="top-left">
+            <a class="home-link" id="home-link" href="/#menu">&lt; home</a>
+            <span class="header-sub" id="filter-status"></span>
+          </div>
+          <div class="top-right">
+            <button type="button" class="link-btn" id="clear-filters" style="display:none; font-size: clamp(7.5px, 0.85cqw, 11px);">all</button>
+            <button type="button" class="mobile-menu-link" id="mobile-menu-btn">menu</button>
+          </div>
+        </header>
+
+        <div class="main-split">
+          <main class="list-pane" id="list-pane">
+            <ul class="entry-list" id="entry-list"></ul>
+          </main>
+
+          <aside class="sidebar-pane" id="sidebar-pane" aria-label="Diary filters">
+            <div class="sidebar-mobile-head">
+              <span class="side-title">ARCHIVE MENU</span>
+              <button type="button" class="home-link" id="mobile-menu-close">&lt; close</button>
+            </div>
+
+            <section class="side-section">
+              <div class="cal-header">
+                <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">&lt;</button>
+                <button type="button" class="cal-month-label" id="cal-month-btn" title="Filter this month"></button>
+                <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">&gt;</button>
+              </div>
+              <div class="cal-grid" id="cal-grid"></div>
+            </section>
+
+            <section class="side-section">
+              <h2 class="side-title">SEARCH</h2>
+              <input
+                type="text"
+                id="diary-search"
+                class="search-input"
+                placeholder="keyword..."
+                autocomplete="off"
+              />
+            </section>
+
+            <section class="side-section" id="tags-section">
+              <h2 class="side-title">TAGS</h2>
+              <div class="chip-list" id="tags-list"></div>
+            </section>
+
+            <section class="side-section" id="series-section">
+              <h2 class="side-title">SERIES</h2>
+              <div class="stack-list" id="series-list"></div>
+            </section>
+
+            <section class="side-section" id="archive-section">
+              <h2 class="side-title">ARCHIVE</h2>
+              <div class="stack-list" id="archive-list"></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 3. Centered Full-Screen Entry Reader (No ASCII) -->
+      <section class="layer" id="reader-layer" aria-label="Diary entry reader">
+        <div class="reader-top">
+          <button type="button" class="home-link" id="reader-back">&lt; back</button>
+        </div>
+        <div class="reader-scroll" id="reader-scroll">
+          <article class="reader-inner">
+            <div class="reader-meta" id="reader-meta"></div>
+            <h1 class="reader-title" id="reader-title"></h1>
+            <div class="reader-body" id="reader-body"></div>
+          </article>
+        </div>
+      </section>
     </div>
+
+    <script src="/session-state.js"></script>
     <script src="/sfx.js"></script>
     <script>
       const stage = document.getElementById('page-stage');
-      const wrap = document.getElementById('wrap');
-      const homeLink = document.getElementById('home-link');
-      const target = document.getElementById('typed');
-      const arrowEl = document.getElementById('next-arrow');
-      const scenes = [
-        { text: 'on it building boss... TwT', mode: 'advance' },
-        {
-          prefix: 'checkout ',
-          linkLabel: 'about me',
-          href: '/about.html',
-          suffix: ' ^^',
-          mode: 'link',
-        },
-      ];
-      let sceneIdx = 0;
-      let isTyping = false;
-      let sceneDone = false;
-      let typeTimer = null;
+      const introLayer = document.getElementById('intro-layer');
+      const mainLayer = document.getElementById('main-layer');
+      const readerLayer = document.getElementById('reader-layer');
 
+      const introHomeLink = document.getElementById('intro-home-link');
+      const homeLink = document.getElementById('home-link');
+      const readerBackBtn = document.getElementById('reader-back');
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenuClose = document.getElementById('mobile-menu-close');
+      const sidebarPane = document.getElementById('sidebar-pane');
+
+      const introCanvas = document.getElementById('intro-canvas');
+      const introCtx = introCanvas.getContext('2d');
+      const rpgDialog = document.getElementById('rpg-dialog');
+      const rpgOutput = document.getElementById('rpg-output');
+      const rpgArrow = document.getElementById('rpg-arrow');
+      const continuePrompt = document.getElementById('continue-prompt');
+
+      const listPane = document.getElementById('list-pane');
+      const entryListEl = document.getElementById('entry-list');
+      const filterStatusEl = document.getElementById('filter-status');
+      const clearFiltersBtn = document.getElementById('clear-filters');
+      const calMonthBtn = document.getElementById('cal-month-btn');
+      const calPrevBtn = document.getElementById('cal-prev');
+      const calNextBtn = document.getElementById('cal-next');
+      const calGrid = document.getElementById('cal-grid');
+      const searchInput = document.getElementById('diary-search');
+      const tagsListEl = document.getElementById('tags-list');
+      const seriesListEl = document.getElementById('series-list');
+      const archiveListEl = document.getElementById('archive-list');
+      const tagsSectionEl = document.getElementById('tags-section');
+      const seriesSectionEl = document.getElementById('series-section');
+      const archiveSectionEl = document.getElementById('archive-section');
+
+      const readerScroll = document.getElementById('reader-scroll');
+      const readerMeta = document.getElementById('reader-meta');
+      const readerTitle = document.getElementById('reader-title');
+      const readerBody = document.getElementById('reader-body');
+
+      // Mobile horizontal orientation + compact detection
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -180,48 +850,33 @@
         tiltDir = sessionStorage.getItem('akuma_tilt_dir') || 'cw';
       } catch (_) {}
 
+      function isVirtualLandscape() {
+        const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+        return isCoarse && window.innerHeight > window.innerWidth;
+      }
+
       function applyHorizontalOrientation() {
-        stage.classList.remove('rotated-cw', 'rotated-ccw');
-        const isTouchOrSmall =
-          window.matchMedia('(pointer: coarse)').matches;
-        if (isTouchOrSmall && window.innerHeight > window.innerWidth) {
+        stage.classList.remove('rotated-cw', 'rotated-ccw', 'compact-mobile');
+        const rotated = isVirtualLandscape();
+        if (rotated) {
           stage.classList.add(tiltDir === 'ccw' ? 'rotated-ccw' : 'rotated-cw');
         }
-      }
-
-      function updateTilt(dir) {
-        tiltDir = dir;
-        try {
-          sessionStorage.setItem('akuma_tilt_dir', dir);
-        } catch (_) {}
-        applyHorizontalOrientation();
-      }
-
-      let hasGravity = false;
-      window.addEventListener('devicemotion', (e) => {
-        const acc = e.accelerationIncludingGravity;
-        if (!acc || typeof acc.x !== 'number') return;
-        const gx = isIOS ? -acc.x : acc.x;
-        if (Math.abs(gx) > 4.5) {
-          hasGravity = true;
-          updateTilt(gx > 0 ? 'cw' : 'ccw');
+        const effW = rotated ? window.innerHeight : window.innerWidth;
+        const effH = rotated ? window.innerWidth : window.innerHeight;
+        const isCoarse = window.matchMedia('(pointer: coarse)').matches;
+        if (isCoarse || effW <= 960 || effH <= 540) {
+          stage.classList.add('compact-mobile');
         }
-      });
-      window.addEventListener('deviceorientation', (e) => {
-        if (hasGravity) return;
-        if (typeof e.gamma !== 'number' || Math.abs(e.gamma) <= 22) return;
-        if (typeof e.beta === 'number' && Math.abs(e.beta) >= 70) return;
-        updateTilt(e.gamma < 0 ? 'cw' : 'ccw');
-      });
-
-      applyHorizontalOrientation();
-      window.addEventListener('resize', applyHorizontalOrientation);
+      }
 
       function ensureAudio() {
         if (window.akumaSfx) window.akumaSfx.ensure();
       }
       function beep() {
         if (window.akumaSfx) window.akumaSfx.typeBeep();
+      }
+      function moveBeep() {
+        if (window.akumaSfx) window.akumaSfx.moveBeep();
       }
       function chime() {
         if (window.akumaSfx) window.akumaSfx.advanceChime();
@@ -257,7 +912,6 @@
           return [];
         }
       }
-
       function popNavReturn() {
         try {
           const stack = getNavStack();
@@ -271,21 +925,23 @@
       }
 
       const initialStack = getNavStack();
-      if (initialStack.length > 0) {
-        homeLink.innerHTML = '&lt; back';
-        homeLink.setAttribute('href', initialStack[initialStack.length - 1]);
-      }
+      const topLabel = initialStack.length > 0 ? '&lt; back' : '&lt; home';
+      const topHref = initialStack.length > 0 ? initialStack[initialStack.length - 1] : '/#menu';
+      [introHomeLink, homeLink].forEach((el) => {
+        el.innerHTML = topLabel;
+        el.setAttribute('href', topHref);
+      });
 
       let leaving = false;
-      function goHome(e) {
+      function goHome(e, clickedEl) {
         if (e) e.preventDefault();
         if (leaving) return;
         leaving = true;
         const target = popNavReturn() || '/#menu';
         chime();
-        shatterElement(homeLink);
+        if (clickedEl) shatterElement(clickedEl);
         setTimeout(() => {
-          wrap.classList.add('fade-out');
+          stage.classList.add('fade-out');
           setTimeout(() => {
             if (target === '/#menu' && window.self !== window.top) {
               window.parent.postMessage({ type: 'akuma-return-home' }, '*');
@@ -293,122 +949,1046 @@
               window.location.href = target;
             }
           }, 550);
-        }, 300);
+        }, clickedEl ? 300 : 0);
       }
 
-      homeLink.addEventListener('click', goHome);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          goHome();
+      introHomeLink.addEventListener('click', (e) => goHome(e, introHomeLink));
+      homeLink.addEventListener('click', (e) => goHome(e, homeLink));
+
+      // ================================================================
+      // Stage 1: Intro Only — Proportional Right-Half ASCII + Break Morph
+      // ================================================================
+      const INTRO_SEEN_KEY = 'akuma_diary_intro_seen';
+      const INTRO_TEXT = 'you found my diary...';
+      const scrambleGlyphs = ['.', ':', ';', '+', '*', '#', '%', '@'];
+      const rawAsciiLines = ["                                                                                                                                                                                                                                                                                                ..... ................                                                                                          ", "                                                                                                                                                                                                                                                                                                ........:=+***##**=:.......                                                                                     ", "                                                                                                                                                                                                                                                                                            .....:-+****************##*=.....                                                                                   ", "                                                                                                                                                                                                                                                                                     .......:=**#***********************##*-.......                                                                             ", "                                                                                                                                                                                                                                                                                  ......:+*#********************************#*-......                                                                           ", "                                                                                                                                                                                                                                                                                ....:+*#*****************************************-..... .                                                                       ", "                                                                                                                                                                                                                                                                             ....-*#***********************************************+-.....                                                                      ", "                                                                                                                                                                                                                                                                           ...-*#*******************************************#*********+:.....                                                                   ", "                                                                                                                                                                                                                                                                     ......-*#*#***************#*****************************************=:.... .                                                               ", "                                                                                                                                                                                                                                                                   .....:+###****************#***************************#*****************+:....                                                               ", "                                                                                                                                                                                                                                                                  ...:+##******************#**************************************************-.....                                                            ", "                                                                                                                                                                                                                                                              .....=##*******************##*****#****************#*******#**#*******************-......                                                         ", "                                                                                                                                                                                                                                                            ....:*##********************##*****#*****************#*****#***#*#********************-......                                                       ", "                                                                                                                                                                                                                                                            ..-##*********************###*****#*******************#**********###********************-....                                                       ", "                                                                                                                                                                                                                                                    ........=##************************##****#********************#*******##***##*********************-..                                                       ", "                                                                                                                                                                                                                                                    ......-#**************************##****#********#************#********##***##*********#************....                                                    ", "                                                                                                                                                                                                                                                    ....:****************************##*****#*******#*************#*#*******###**##*********#************=....                                                  ", "                                                                                                                                                                                                                                                    ...=*****************************#*****#*#*****#**************#**********##***##*********#*************:...                                                 ", "                                                                                                                                                                                                                                                    ..-****************************##*#***###******#*************##**#*********#****#*********#*************-...                                                ", "                                                                                                                                                                                                                                                    ..********************#*******#******#*#******##*************##**#********#*#***##********##*************=...                                               ", "                                                                                                                                                                                                                                                    ..*******************##******#*#******#*******#************#**#***#********#*****##*#******##*************+..                                               ", "                                                                                                                                                                                                                                                    ..********#*********#%******#*#***#*##*******##***#********#*##***#********#******##********##*************:...                                             ", "                                                                                                                                                                                                                                                    ..*****************#%#**#**********#*#*******##*###*******##*#****#*********#******##********##************=...                                             ", "                                                                                                                                                                                                                                                    ..+****************#%#*****#********#********#**##********####*********************##********##************+...                                             ", "                                                                                                                                                                                                                                                  ....+******#********##%********#****#*#*******##**##*******##*#***********#****#*******##*******##****#*******:..                                             ", "                                                                                                                                                                                                                                                  ....*******#********###***#*******#***#*******##*###*******####***********#************#*********#************:..                                             ", "                                                                                                                                                                                                                                                  ...:*******#********##****#*******************#**###*******%*##***********##****#******#**#******##****#******=..                                             ", "                                                                                                                                                                                                                                                  ...-*******#********##************************#**##*******#*#**************#***********##*##******#***********+..                                             ", "                                                                                                                                                                                                                                                  ...+*******#********##**##********#*#*******#*#**##******###*#*************##****#******#**#******#*****#*****+:..                                            ", "                                                                                                                                                                                                                                                  ..-#****************##**#*******************#*#**##******###*##******#******##**********#***#******#****#****+==.                                             ", "                                                                                                                                                                                                                                                 ...+#****************#****#*********#*******##*#*#*******###**###*****%#******%***********#***#*****#*********+:=:..                                           ", "                                                                                                                                                                                                                                                 ..:*+#***************#****#***#***##********##*#*#********##*##%#*****%#******###*********%*********##********+:--..                                           ", "                                                                                                                                                                                                                                               ....+*+#***************#***##***#***##*****#**%#**##*******##**##@#*****@%*******##*********##********##*********.:--.                                           ", "                                                                                                                                                                                                                                               ...-#=*##**************#***##******####****###%#**##*******#**###@#**#**%@#*%*****##********##********##*********..--:...                                        ", "                                                                                                                                                                                                                                               ...*+-#*#*#*************#**##***#**###%***#**%%#**##******#***##@@#**%**%*@*#%****###*******##*****#**#***#***#*#..:-+:..                                        ", "                                                                                                                                                                                                                                              ...=*.=#*#*#****************##*****###%#*****#@%#**#*******#**#*#%%#*#%**%:###%%****###******##*****#*****#****#*#:..:-=....                                      ", "                                                                                                                                                                                                                                             ...:*-.*#*###***********************#####**#*#%@%##********#***##%#*#*#%**#.:%#%%%#***###*****%##****#*****#****###-....-=...                                      ", "                                                                                                                                                                                                                                             ..:*+.-*#*###******************#***####*#*##*#@*%##*******#****#%%:*#*##*##..-@#%#%#****##****%##****%*****#****###+.. ...-:....                                   ", "                                                                                                                                                                                                                                           ....++..=#####%***************#**#***###++#*%##%#=%*##**********#*%+.****+*#+...-%#-*%%**#*##***%##***##*****%****#*#*:......:-.....                                 ", "                                                                                                                                                                                                                                          ....+*..:***###%#**********#**##**##**##*==#*%*#%-=%###*********#*#%:.#***=*#-....=%*:####****#*##*#***##**#*#%****#+*#+... ....:-.....                               ", "                                                                                                                                                                                                                                         ....=*...=*-*###%#**********#*#*#*#######---#*%##%.-%#*#*********##%=..**#++**-:--=-+%+-*#-##****##*#***##**#*%%*****+.#*:..    ....:....                              ", "                                                                                                                                                                                                                                        ....=+...:+*-##*##%**********#*###*##%*##*.-:%*%##*.:###**********#%*.:=#*#-=#+.......:#-.-#=:#***##*#**##****#%%*****+.-%+..     ..........                            ", "                                                                                                                                                                                                                                       ....-=....-*--##*##%#**********####*######-.-:%*%#%+.:###*********#*%:...**#.=%*++*++-:.:*:..=*::**##*#**##****#%%**#**+..=#-....      ....                              ", "                                                                                                                                                                                                                                       ...--....:*+.=*#*##%%*****#****#*##**%%###::-:#*#%%=..*##*#*******##+...-*#=.*#-:.........*-...==.:##****##****%%%*##***...=%-...                                        ", "                                                                                                                                                                                                                                     ....:.....:-*:.+*####%@#*****#***#*##*#%%##+..:.**+%%-:-*###*******##%:...+**..#*=----::::::-=+*#%##*%****###***%%@%*###**:...-#-..                                        ", "                                                                                                                                                                                                                                   ............:*=..**##*#%%%**********#*#*#%###+--=-+#=#%-::+#*#*#***#*##=....##=.:%-......:+#%@@%%#+:.:*#****##***#+:*%*###**=....-#+...                                      ", "                                                                                                                                                                                                                                   ...........:=+...***#*#%%%#*****#****##*#++%#=..:-=#=*%-:.=#***#***##*#....-*+..-%:..--=*%@@@%%#**=-*-*#***#*#***#-:-%###+#*=:.....*#:....                                   ", "                                                                                                                                                                                                                                          ...::=:...*++#*#%%%%#*****#***####-:%#=...:.#--#...-%***#***###+....+*:..+#-::=++++#@#**+**=.:=#*********#+-:-%##*+##*-.. ...:+=...                                   ", "                                                                                                                                                                                                                                         ...::-:....*-=#**%%####*****#*####%**#%#*#%%%%*=*-..:%**#%**####=...:*-...*+=---::--=+=---=-...*#***#*#***+-::+###*.+#*=..   ....=:...                                 ", "                                                                                                                                                                                                                                        ....:::.....*::#**####%##********###+=.#+...:+*%@@%*==%#*#%#*#%#%-...*=..:-#:....-=++++=-:.::..-#******#**#:::=*%*#*..+#*-... .........                                 ", "                                                                                                                                                                                                                                        ...:........*:.***########****##*###=:.-#==+###%@%++++##*#%**#@%%:..-=:...+*...................**********#-::-#*#-##...*#+...      ....                                 ", "                                                                                                                                                                                                                                        ..:...  ....*:.=#*####%#%##****##*##+:=.*-=+++===-----+%*#%**#@%%...=:....*-..................=#********#+---#*#=.##....*#=..                                           ", "                                                                                                                                                                                                                                     ......       ..+:.:#*#*++#####*****##*#*:..:*..:+****=:...%*###*%%*%..::....:-:.................-#*#***#****--=#**%-.*#:....+#-....                                        ", "                                                                                                                                                                                                                                    ...:...       ..+-..+**#-++*####*#***#%***...:-............*##+%*%#-%:.:.....::.................-%*#***#****-:*#+*##:.+#:.. ..-#-...                                        ", "                                                                                                                                                                                                                                    .....         ..-=...**#-:==%#%##*#***#####:...............-%#:%*%*:#-.........................=%****#%****:+##::*#+:.+#-.   ...*+..                                        ", "                                                                                                                                                                                                                                     ....         ...+...=*#=.---##%%##****#####=...............+*:=#%+.-=........................*#==**#******###+.:#*-:.=#:.    ...:+:..                                      ", "                                                                                                                                                                                                                                                  ...=....+#*..:--#%#%#****##*####:..............*-.*#=..-......................-#+.*##+:***######-.:*+.:.=*:.     ....-:..                                     ", "                                                                                                                                                                                                                                                  ...::....+#-..::-*%++%#****#**+=##-............-=.:%*.-:.....................==::##*::**--*####*..:#=.:.-*..      ...........                                 ", "                                                                                                                                                                                                                                                    ..-.....=*:...::=%=:*%#***##**+::=*=:.........:..-*.:+...................::..=#*=.:-::..-####*..:#:.:.==..         ........                                 ", "                                                                                                                                                                                                                                                    ..:...  .-=......-*+.:*%#**##*##*-................--:+.....................:*#=.::::..-####*#*..-+....*...           ....                                   ", "                                                                                                                                                                                                                                                    ...:... ..-=.......-*:.:#%##*#*-:+#*-................=:..................-+=:.::.....*%####*#*..+:...-:...                                                  ", "                                                                                                                                                                                                                                                    ....... ....-........-=.=**#%%###=..:-+=:.............=......................:.....-%%#####**#.-+....:..                                                    ", "                                                                                                                                                                                                                                                       ...    ...:..... ....=*#*######%*-......................................:......+#####*###*#==........                                                    ", "                                                                                                                                                                                                                                                                .......   ..+*###*###*:.-**-:................................::.....:***####**##*##:.......                                                     ", "                                                                                                                                                                                                                                                                ....... ...:*#*+**#%###*:...............::::::::::..........-......:-#+###%#**##**#-.......                                                     ", "                                                                                                                                                                                                                                                                       ....++*#.=#########=.................:::::..........-......=:+###%###***+#***.....                                                       ", "                                                                                                                                                                                                                                                                      ...:+-*#..-#*-######%%*-...........................::......*:.*#%####-#**=-#**+....                                                       ", "                                                                                                                                                                                                                                                                   .....:=.=#...=*:-#**#%##%#.-=:.......................-.......*..:#*%####-:#*+::#**-...                                                       ", "                                                                                                                                                                                                                                                                    ...:..:=....+:.*****####%=..--=-..................=-......:-...+**%#*##+..**=..-#*:....                                                     ", "                                                                                                                                                                                                                                                                   ...........:-:.:=*#*#####%#...::---=:...........:=-:......::...-:+###*+##:..-#-...:=+:.....                                                  ", "                                                                                                                                                                                                                                                                   .... .....-:.:-....:+*###%#....::::::---......-::-........:....-.+*+#*:+#=....-=...........                                                  ", "                                                                                                                                                                                                                                                                         ......=..:-....:***##:.....::::::::-=-::::-........:....-::-#=+*-:+*:................                                                  ", "                                                                                                                                                                                                                                                                             ...:-..:.....-*##:......:::::::::::::=........-.....-.:.*=:#=.:=*..........                                                        ", "                                                                                                                                                                                                                                                                             .....:........-**-........::::::::::-........::....:.:..++.:+..--=...                                                              ", "                                                                                                                                                                                                                                                                                ...:........-*-..........::::::-:.....-:..:.....:.:..:+..+-..::-..                                                              ", "                                                                                                                                                                                                                                                                           ...    ...........:=.............:--........:-..:...:..:...*..:=.........                                                            ", "                                                                                                                                                                                                                                          .........                        ...    ....:........-........:--::............=.....:.-:...-:..:.........                                                            ", "                                                                                                                                                                                                                                        ...........                      .....     ..............:...:....:..............:.......=.....:.......                                                                 ", "                                                                                                                                                                                                                                     ....-=+**+=-::.......            ....-=...........:-.................................:......=...........                                                                   ", "                                                                                                                                                                                                                                   ....+##*********####*+-::..........:=#%###*......:-...:................................:......:.... ...   ..                                                                 ", "                                                                                                                                                                                                                                .....=#********************##%%@@@@@@@@@%%%##%#*:........::.....................................::......                                                                        ", "                                                                                                                                                                                                                                ...-#************************#########%#####***%#-........-.....................................:.:-....                                                                        ", "                                                                                                                                                                                                                              ...:##******************************######*********#*-.......=...................................:....--.........                                                                 ", "                                                                                                                                                                                                                            ....*###*********************************###***********##-......:..................................::.....::-......                                                                 ", "                                                                                                                                                                                                                            ..:*###*************************************##***********##=....-...................................-..........:.....                                                               ", "                                                                                                                                                                                                                            ..=###****************************************###**********##=:...-:................................-:.........::.::.......                                                         ", "                                                                                                                                                                                                                           ...*###******************************************###**********##*-:::-:..............................:=.............::...-:........                                                  ", "                                                                                                                                                                                                                         ....-###*********************************************###**********##*=:...:.............................=:..............:*%####=-:........                                             ", "                                                                                                                                                                                                                         ....+###***********************************************####*********##*+:...:...........................:=-:::::::....-*%######%%%##*-....                                             ", "                                                                                                                                                                                                                          ...*##***************************************************###**********##*:...:..........................=.........:+********########%%#+-.....                                        ", "                                                                                                                                                                                                                          ..:###******************************************************##**********#**-...:.........................=.....-**##*******####*******#####+-........                                 ", "                                                                                                                                                                                                                          ..-##**********************************************************#**********##*=:..:.......................-==*##*##***#**##%#**************####**-:........                            ", "                                                                                                                                                                                                                          ..+#*************************************************************#***********#**=:::......................+*#**#**##**#%#*****************#***######*=:......                         ", "                                                                                                                                                                                                                         ..:#****************************#************************************************#*+=-.....................-********#%#******************#***#******######*-.......                    ", "                                                                                                                                                                                                                         ..=#*****************************#%##***********************************************#*+.....................+***##%%#*************************************####+:.....                  ", "                                                                                                                                                                                                                         ..+#****************************#####**************************************************:....................=##%###*****************************************#*##*-......               ", "                                                                                                                                                                                                                         ..*#***************************########************************************************.....................-####*********************************************#*#**:...                ", "                                                                                                                                                                                                                        ..-##**************************########*##*********************************************-.....................+#***************************************************##+:...               ", "                                                                                                                                                                                                                        ..*#*****************************#######**#*******************************************-.....................=******************************************************##*:....             ", "                                                                                                                                                                                                                        .:*#********************************#####********************************************=.....................**********************************************************#*:...             ", "                                                                                                                                                                                                                      ...-*#**********************************####******************************************=....................:*************************************************************#--..            ", "                                                                                                                                                                                                                      ...+*#***********************************###****************************************#-....................-***************************************************************#*:...          ", "                                                                                                                                                                                                                      ...+**************************************##****************************************:....................=*****************************************************************#*...          ", "                                                                                                                                                                                                                      ..:*#***************************************#**************************************:....................+*******************************************##*********************##-..          ", "                                                                                                                                                                                                                      ..-*#****************************************##**********************************+....................:********************************************##**********************##+..          ", "                                                                                                                                                                                                                      ..=##*****************************************#********************************#=....................-#***************************************#***###**********************#**...         ", "                                                                                                                                                                                                                     ...*##******************************************#*******************************-....................+*****************************************#*###%#**********************#*#-...        ", "                                                                                                                                                                                                                     ..:*##*************************************************************************:....................+******************************************######***********************#*#+...        ", "                                                                                                                                                                                                                     ..-####**********************************#**********************************#+:....................********************************************####%#***********************#*#+...        ", "                                                                                                                                                                                                                     ..=####**********************************###*******************************#-:...................:#******************************************########***********************###*...        ", "                                                                                                                                                                                                                     ..*####**********************************####******************************:....................:#******************************************######%#************************####...        ", "                                                                                                                                                                                                                    ..-######*********************************#####***************************=:....................-********************************************#######**************************###:..        ", "                                                                                                                                                                                                                    ..=*######********************************#######************************-.....................-*********************************************#####%**************************##*#:..        ", "                                                                                                                                                                                                                    ..+*######*********************************#######**********************:.....................=**********************************************######***************************###-..        ", "                                                                                                                                                                                                                    ..**######*********************************#######********************+:.....................-***********************************************#####***************************####=..        ", "                                                                                                                                                                                                                    .-*#######*********************************#######*******************=......................=************************************************####*****************************##*+..        ", "                                                                                                                                                                                                                   ..+*########*********************************######*****************+-......................=************************************************####*****************************#*#*#...       ", "                                                                                                                                                                                                                   .:**########********************************#######****************=:......................=************************************************####*******************************##*#:..       ", "                                                                                                                                                                                                                  ..-**########*********************************#####****************-:......................=*************************************************####********************************###=..       ", "                                                                                                                                                                                                                 ...+*#########**********************************###***************+::......................=**************************************************###*********************************###+..       ", "                                                                                                                                                                                                                 ...**##*#######**********************************#***************+:.......................=**************************************************#####*********************************##*..       ", "                                                                                                                                                                                                                 ..-**##*#######*************************************************=:.......................-***************************************************######*********************************#*:..      ", "                                                                                                                                                                                                                  .+**##**######************************************************-........................=***************************************************#######*********************************##-.       "];
+
+      let minR = rawAsciiLines.length;
+      let maxR = -1;
+      let minC = rawAsciiLines[0].length;
+      let maxC = -1;
+      for (let r = 0; r < rawAsciiLines.length; r++) {
+        const line = rawAsciiLines[r];
+        for (let c = 0; c < line.length; c++) {
+          if (line[c] !== ' ') {
+            if (r < minR) minR = r;
+            if (r > maxR) maxR = r;
+            if (c < minC) minC = c;
+            if (c > maxC) maxC = c;
+          }
+        }
+      }
+      const subjRows = maxR - minR + 1;
+      const subjCols = maxC - minC + 1;
+
+      function buildCells() {
+        const built = [];
+        for (let r = minR; r <= maxR; r++) {
+          const line = rawAsciiLines[r];
+          for (let c = minC; c <= maxC; c++) {
+            const ch = line[c];
+            if (!ch || ch === ' ') continue;
+            const sr = r - minR;
+            const sc = c - minC;
+            const nx = sc / subjCols;
+            const ny = sr / subjRows;
+            const dist = Math.hypot((nx - 0.5) * 1.1, ny - 0.45);
+            const rand = Math.random();
+            built.push({
+              r: sr,
+              c: sc,
+              ch,
+              start: 0.2 + dist * 1.45 + rand * 1.65,
+              duration: 0.65 + rand * 0.55,
+              seed: Math.floor(rand * scrambleGlyphs.length),
+            });
+          }
+        }
+        return built;
+      }
+
+      const currentCells = buildCells();
+      let stageW = 1280;
+      let stageH = 800;
+      let dpr = 1;
+      let charW = 6;
+      let lineH = 10.5;
+      let uniformScale = 0.5;
+      let drawOriginX = 680;
+      let drawOriginY = 40;
+
+      let asciiStart = null;
+      let morphStart = null;
+      let morphPhase = null; // null | 'break'
+      let introRunning = false;
+      let asciiFinished = false;
+      let introTyping = false;
+      let introComplete = false;
+      let introTypeTimer = null;
+      let introHintTimer = null;
+      let introLastClickAt = 0;
+      let introJustSkippedAt = -1000;
+
+      function resizeCanvas() {
+        applyHorizontalOrientation();
+        if (!introRunning) return;
+        dpr = window.devicePixelRatio || 1;
+        const rotated = isVirtualLandscape();
+        stageW = rotated ? window.innerHeight : window.innerWidth;
+        stageH = rotated ? window.innerWidth : window.innerHeight;
+        introCanvas.width = Math.floor(stageW * dpr);
+        introCanvas.height = Math.floor(stageH * dpr);
+
+        const baseFont = 10;
+        introCtx.setTransform(1, 0, 0, 1, 0, 0);
+        introCtx.font = `bold ${baseFont}px "Courier New", Courier, monospace`;
+        charW = introCtx.measureText('@').width;
+        lineH = baseFont * 1.05;
+
+        const naturalW = subjCols * charW;
+        const naturalH = subjRows * lineH;
+        const rightStartX = stageW * 0.535;
+        const availW = stageW - rightStartX - stageW * 0.015;
+        const availH = stageH * 0.94;
+        uniformScale = Math.max(0.05, Math.min(availW / naturalW, availH / naturalH));
+
+        const drawnW = naturalW * uniformScale;
+        const drawnH = naturalH * uniformScale;
+        drawOriginX = rightStartX + (availW - drawnW) * 0.55;
+        drawOriginY = (stageH - drawnH) * 0.5;
+      }
+
+      function updateTilt(dir) {
+        if (tiltDir === dir) return;
+        tiltDir = dir;
+        try {
+          sessionStorage.setItem('akuma_tilt_dir', dir);
+        } catch (_) {}
+        resizeCanvas();
+      }
+
+      let hasGravity = false;
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc || typeof acc.x !== 'number') return;
+        const gx = isIOS ? -acc.x : acc.x;
+        if (Math.abs(gx) > 4.5) {
+          hasGravity = true;
+          updateTilt(gx > 0 ? 'cw' : 'ccw');
         }
       });
+      window.addEventListener('deviceorientation', (e) => {
+        if (hasGravity) return;
+        if (typeof e.gamma !== 'number' || Math.abs(e.gamma) <= 22) return;
+        if (typeof e.beta === 'number' && Math.abs(e.beta) >= 70) return;
+        updateTilt(e.gamma < 0 ? 'cw' : 'ccw');
+      });
 
-      requestAnimationFrame(() => wrap.classList.add('visible'));
+      window.addEventListener('resize', resizeCanvas);
 
-      let lastClickAt = 0;
-      let justSkippedAt = 0;
+      function drawIntroFrame(elapsed, morphElapsed) {
+        introCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        introCtx.fillStyle = '#000000';
+        introCtx.fillRect(0, 0, stageW, stageH);
 
-      function finishScene(s, fromSkip = false) {
-        clearTimeout(typeTimer);
-        isTyping = false;
-        sceneDone = true;
-        lastClickAt = 0;
-        if (fromSkip) justSkippedAt = performance.now();
-        if (s.mode === 'advance') {
-          target.textContent = s.text;
-          arrowEl.classList.add('visible');
-          return;
+        introCtx.setTransform(
+          dpr * uniformScale,
+          0,
+          0,
+          dpr * uniformScale,
+          dpr * drawOriginX,
+          dpr * drawOriginY
+        );
+        introCtx.font = 'bold 10px "Courier New", Courier, monospace';
+        introCtx.textBaseline = 'top';
+
+        const swayX = Math.sin(elapsed * 0.85) * 1.6;
+        const swayY = Math.cos(elapsed * 1.15) * 2.1;
+
+        if (morphPhase === 'break') {
+          let outDone = true;
+          for (let i = 0; i < currentCells.length; i++) {
+            const cell = currentCells[i];
+            if (morphElapsed < cell.start) {
+              const wave = 0.96 + 0.04 * Math.sin(elapsed * 2.1 - cell.c * 0.035 - cell.r * 0.055);
+              const v = Math.round(255 * wave);
+              introCtx.fillStyle = `rgb(${v},${v},${v})`;
+              introCtx.fillText(cell.ch, cell.c * charW + swayX, cell.r * lineH + swayY);
+              outDone = false;
+              continue;
+            }
+            const u = Math.min(1, (morphElapsed - cell.start) / cell.duration);
+            if (u < 1) {
+              outDone = false;
+              const alpha = Math.pow(1 - u, 3);
+              let glyph = cell.ch;
+              if (u > 0.35) {
+                const idx = (cell.seed + Math.floor(morphElapsed * 12)) % scrambleGlyphs.length;
+                glyph = scrambleGlyphs[idx];
+              }
+              const v = Math.round(255 * alpha);
+              introCtx.fillStyle = `rgb(${v},${v},${v})`;
+              introCtx.fillText(glyph, cell.c * charW + swayX, cell.r * lineH + swayY);
+            }
+          }
+          return outDone;
         }
-        target.textContent = s.prefix;
-        const a = document.createElement('a');
-        a.className = 'link-btn';
-        a.href = s.href;
-        a.textContent = s.linkLabel;
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (leaving) return;
-          leaving = true;
-          chime();
-          shatterElement(a);
-          setTimeout(() => {
-            wrap.classList.add('fade-out');
-            setTimeout(() => {
-              window.location.href = s.href;
-            }, 550);
-          }, 300);
-        });
-        target.appendChild(a);
-        target.appendChild(document.createTextNode(s.suffix));
+
+        let inDone = true;
+        for (let i = 0; i < currentCells.length; i++) {
+          const cell = currentCells[i];
+          if (elapsed < cell.start) {
+            inDone = false;
+            continue;
+          }
+          const t = Math.min(1, (elapsed - cell.start) / cell.duration);
+          if (t < 1) inDone = false;
+
+          const alpha = 1 - Math.pow(1 - t, 3);
+          let glyph = cell.ch;
+          if (t < 0.55) {
+            const idx = (cell.seed + Math.floor(elapsed * 12)) % scrambleGlyphs.length;
+            glyph = scrambleGlyphs[idx];
+          }
+          const wave = 0.96 + 0.04 * Math.sin(elapsed * 2.1 - cell.c * 0.035 - cell.r * 0.055);
+          const v = Math.round(255 * alpha * wave);
+          introCtx.fillStyle = `rgb(${v},${v},${v})`;
+          introCtx.fillText(glyph, cell.c * charW + swayX, cell.r * lineH + swayY);
+        }
+        return inDone;
       }
 
-      function playScene(idx) {
-        const s = scenes[idx];
-        target.textContent = '';
-        arrowEl.classList.remove('visible');
-        lastClickAt = 0;
-        isTyping = true;
-        sceneDone = false;
-        const full = s.mode === 'advance' ? s.text : s.prefix + s.linkLabel + s.suffix;
-        let i = 0;
+      function scheduleIntroHint() {
+        clearTimeout(introHintTimer);
+        continuePrompt.classList.remove('visible');
+        introHintTimer = setTimeout(() => {
+          continuePrompt.classList.add('visible');
+        }, 5000);
+      }
 
-        function tick() {
-          if (!isTyping) return;
-          if (i >= full.length) {
-            finishScene(s);
+      function finishIntroTyping(fromSkip = false) {
+        if (!introTyping) return;
+        clearTimeout(introTypeTimer);
+        introTyping = false;
+        introComplete = true;
+        introLastClickAt = 0;
+        if (fromSkip) introJustSkippedAt = performance.now();
+        rpgOutput.textContent = INTRO_TEXT;
+        rpgArrow.classList.add('visible');
+        scheduleIntroHint();
+      }
+
+      function startIntroTyping() {
+        rpgOutput.textContent = '';
+        rpgArrow.classList.remove('visible');
+        rpgDialog.classList.add('active');
+        introTyping = true;
+        introComplete = false;
+        introLastClickAt = 0;
+        let i = 0;
+        function step() {
+          if (!introTyping) return;
+          if (i >= INTRO_TEXT.length) {
+            finishIntroTyping(false);
             return;
           }
-          const ch = full[i++];
-          target.textContent += ch;
+          const ch = INTRO_TEXT[i++];
+          rpgOutput.textContent += ch;
           if (ch !== ' ') beep();
-          if (i >= full.length) {
-            finishScene(s);
-            return;
-          }
           let delay = 68;
           if (ch === '.' || ch === '!' || ch === '?') delay = 220;
           else if (ch === ' ') delay = 40;
-          typeTimer = setTimeout(tick, delay);
+          introTypeTimer = setTimeout(step, delay);
         }
-        tick();
+        introTypeTimer = setTimeout(step, 240);
       }
 
-      function advance(e) {
-        if (leaving) return;
-        if (e && (e.target.closest('a') || e.target.closest('button'))) return;
-        ensureAudio();
-        const s = scenes[sceneIdx];
-        const now = performance.now();
-        if (now - justSkippedAt < 380) return;
+      let currentScreen = 'intro'; // 'intro' | 'main' | 'reader'
 
-        if (isTyping) {
-          if (now - lastClickAt <= 340) {
-            finishScene(s, true);
+      function enterMainFromIntro() {
+        if (morphPhase === 'break' || currentScreen !== 'intro') return;
+        chime();
+        clearTimeout(introHintTimer);
+        continuePrompt.classList.remove('visible');
+        rpgDialog.style.opacity = '0';
+        try {
+          sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+        } catch (_) {}
+        saveDiaryState({ introDone: true, view: 'main' });
+        morphPhase = 'break';
+        morphStart = null;
+      }
+
+      function renderIntro(ts) {
+        if (!introRunning) return;
+        if (!asciiStart) asciiStart = ts;
+        const elapsed = (ts - asciiStart) / 1000;
+        let morphElapsed = 0;
+        if (morphPhase === 'break') {
+          if (!morphStart) morphStart = ts;
+          morphElapsed = (ts - morphStart) / 1000;
+        }
+        const doneNow = drawIntroFrame(elapsed, morphElapsed);
+
+        if (doneNow) {
+          if (morphPhase === 'break') {
+            introRunning = false;
+            morphPhase = null;
+            introLayer.classList.remove('active');
+            showMainScreen(true);
+            return;
+          } else if (!asciiFinished) {
+            asciiFinished = true;
+            startIntroTyping();
+          }
+        }
+        requestAnimationFrame(renderIntro);
+      }
+
+      // ================================================================
+      // Stage 2 & 3: Save-File Journal + Centered Reader (No ASCII)
+      // ================================================================
+      const WEEKDAY_KANJI = ['日', '月', '火', '水', '木', '金', '土'];
+      const LOCK_DAYS = 30;
+      const TZ_OFFSET = '+05:30';
+
+      let diaryState = (window.akumaSession && window.akumaSession.get('diary')) || {};
+      function saveDiaryState(patch) {
+        diaryState = Object.assign({}, diaryState, patch);
+        if (window.akumaSession) {
+          window.akumaSession.save('diary', diaryState);
+        }
+      }
+      if (window.akumaSession) {
+        window.akumaSession.bindScroll('diary', listPane, 'listScrollTop');
+        window.akumaSession.bindScroll('diary', readerScroll, 'readerScrollTop');
+      }
+
+      let allEntries = [];
+      let filteredEntries = [];
+      let selectedIdx = Number.isFinite(diaryState.selectedIdx) ? diaryState.selectedIdx : 0;
+      let savedScrollTop = Number.isFinite(diaryState.listScrollTop) ? diaryState.listScrollTop : 0;
+      let menuReady = false;
+      let listPopTimers = [];
+
+      let filterSearch = typeof diaryState.filterSearch === 'string' ? diaryState.filterSearch : '';
+      let filterTag = diaryState.filterTag || null;
+      let filterSeries = diaryState.filterSeries || null;
+      let filterMonth = diaryState.filterMonth || null;
+      let filterDate = diaryState.filterDate || null;
+      let calYear = Number.isFinite(diaryState.calYear) ? diaryState.calYear : 2026;
+      let calMonth = Number.isFinite(diaryState.calMonth) ? diaryState.calMonth : 11;
+      if (filterSearch) searchInput.value = filterSearch;
+
+      function getTodayLocalStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getWeekdayKanji(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return WEEKDAY_KANJI[dt.getUTCDay()];
+      }
+
+      function formatDisplayDate(dateStr) {
+        return dateStr.replaceAll('-', '.');
+      }
+
+      function isEntryLocked(entry) {
+        return Boolean(entry.locked || !String(entry.title || '').trim() || !String(entry.body || '').trim());
+      }
+
+      function getUnlockMs(entry) {
+        if (entry.unlockDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.unlockDate)) {
+          return Date.parse(`${entry.unlockDate}T00:00:00${TZ_OFFSET}`);
+        }
+        const startMs = Date.parse(`${entry.date}T00:00:00${TZ_OFFSET}`);
+        return startMs + LOCK_DAYS * 24 * 60 * 60 * 1000;
+      }
+
+      function getUnlockCountdown(entry) {
+        const diffMs = getUnlockMs(entry) - Date.now();
+        if (diffMs <= 0) {
+          return 'locked';
+        }
+        const totalHours = Math.ceil(diffMs / (60 * 60 * 1000));
+        const days = Math.floor(totalHours / 24);
+        const hours = totalHours % 24;
+        return `unlocks in ${days} ${days === 1 ? 'day' : 'days'} ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+      }
+
+      function setSelectedEntry(idx, withSound = false) {
+        const rowsEls = Array.from(entryListEl.querySelectorAll('.entry-row'));
+        if (!rowsEls.length) {
+          selectedIdx = -1;
+          return;
+        }
+        const next = (idx + rowsEls.length) % rowsEls.length;
+        if (withSound && next !== selectedIdx) moveBeep();
+        selectedIdx = next;
+        rowsEls.forEach((el, i) => el.classList.toggle('selected', i === selectedIdx));
+        saveDiaryState({ selectedIdx });
+      }
+
+      function closeMobileDrawer() {
+        if (stage.classList.contains('compact-mobile')) {
+          sidebarPane.classList.remove('open');
+        }
+      }
+
+      function renderSidebarFilters() {
+        const tagCounts = new Map();
+        const seriesCounts = new Map();
+        const monthCounts = new Map();
+
+        allEntries.forEach((e) => {
+          const ym = e.date.slice(0, 7);
+          monthCounts.set(ym, (monthCounts.get(ym) || 0) + 1);
+          if (!isEntryLocked(e)) {
+            (e.tags || []).forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1));
+            if (e.series) seriesCounts.set(e.series, (seriesCounts.get(e.series) || 0) + 1);
+          }
+        });
+
+        tagsListEl.innerHTML = '';
+        tagsSectionEl.style.display = tagCounts.size ? 'flex' : 'none';
+        if (tagCounts.size) {
+          Array.from(tagCounts.entries())
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .forEach(([tag, cnt]) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `filter-btn${filterTag === tag ? ' active' : ''}`;
+              btn.textContent = `#${tag}(${cnt})`;
+              btn.addEventListener('click', () => {
+                ensureAudio();
+                chime();
+                filterTag = filterTag === tag ? null : tag;
+                applyFilters();
+                closeMobileDrawer();
+              });
+              tagsListEl.appendChild(btn);
+            });
+        }
+
+        seriesListEl.innerHTML = '';
+        seriesSectionEl.style.display = seriesCounts.size ? 'flex' : 'none';
+        if (seriesCounts.size) {
+          Array.from(seriesCounts.entries())
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .forEach(([ser, cnt]) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `filter-btn${filterSeries === ser ? ' active' : ''}`;
+              btn.textContent = `${ser} (${cnt})`;
+              btn.addEventListener('click', () => {
+                ensureAudio();
+                chime();
+                filterSeries = filterSeries === ser ? null : ser;
+                applyFilters();
+                closeMobileDrawer();
+              });
+              seriesListEl.appendChild(btn);
+            });
+        }
+
+        archiveListEl.innerHTML = '';
+        archiveSectionEl.style.display = monthCounts.size ? 'flex' : 'none';
+        Array.from(monthCounts.entries())
+          .sort((a, b) => b[0].localeCompare(a[0]))
+          .forEach(([ym, cnt]) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `filter-btn${filterMonth === ym ? ' active' : ''}`;
+            btn.textContent = `${ym.replace('-', '.')} (${cnt})`;
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              chime();
+              if (filterMonth === ym) {
+                filterMonth = null;
+              } else {
+                filterMonth = ym;
+                filterDate = null;
+                const [yy, mm] = ym.split('-').map(Number);
+                calYear = yy;
+                calMonth = mm - 1;
+              }
+              applyFilters();
+              closeMobileDrawer();
+            });
+            archiveListEl.appendChild(btn);
+          });
+      }
+
+      function renderCalendar() {
+        const ymStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+        calMonthBtn.textContent = ymStr.replace('-', '.');
+        calMonthBtn.classList.toggle('active', filterMonth === ymStr);
+
+        const entryDates = new Set(allEntries.map((e) => e.date));
+        const todayStr = getTodayLocalStr();
+
+        calGrid.innerHTML = '';
+        WEEKDAY_KANJI.forEach((k) => {
+          const d = document.createElement('div');
+          d.className = 'cal-dow';
+          d.textContent = k;
+          calGrid.appendChild(d);
+        });
+
+        const firstDow = new Date(Date.UTC(calYear, calMonth, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+
+        for (let b = 0; b < firstDow; b++) {
+          const blank = document.createElement('div');
+          blank.className = 'cal-day';
+          calGrid.appendChild(blank);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dStr = `${ymStr}-${String(day).padStart(2, '0')}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cal-day';
+          if (entryDates.has(dStr)) btn.classList.add('has-entry');
+          if (dStr === todayStr) btn.classList.add('today');
+          if (dStr === filterDate) btn.classList.add('selected-day');
+          btn.textContent = String(day);
+          if (entryDates.has(dStr)) {
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              chime();
+              filterDate = filterDate === dStr ? null : dStr;
+              filterMonth = null;
+              applyFilters();
+              closeMobileDrawer();
+            });
           } else {
-            lastClickAt = now;
+            btn.tabIndex = -1;
+          }
+          calGrid.appendChild(btn);
+        }
+      }
+
+      function renderEntryList(animatePopIn = false) {
+        listPopTimers.forEach((id) => clearTimeout(id));
+        listPopTimers = [];
+        entryListEl.innerHTML = '';
+
+        if (!filteredEntries.length) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = 'no matching save files found.';
+          entryListEl.appendChild(empty);
+          selectedIdx = -1;
+          return;
+        }
+
+        filteredEntries.forEach((entry, idx) => {
+          const locked = isEntryLocked(entry);
+          const li = document.createElement('li');
+          li.className = `entry-row${locked ? ' locked' : ''}`;
+          if (!animatePopIn) li.classList.add('shown');
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'entry-btn';
+
+          const cursor = document.createElement('span');
+          cursor.className = 'entry-cursor';
+          cursor.textContent = '▶';
+          btn.appendChild(cursor);
+
+          const content = document.createElement('div');
+          content.className = 'entry-content';
+
+          const top = document.createElement('div');
+          top.className = 'entry-top';
+          const wd = document.createElement('span');
+          wd.className = 'entry-weekday';
+          wd.textContent = `[${getWeekdayKanji(entry.date)}]`;
+          const dt = document.createElement('span');
+          dt.className = 'entry-date';
+          dt.textContent = formatDisplayDate(entry.date);
+          top.appendChild(wd);
+          top.appendChild(dt);
+
+          if (locked) {
+            const bars = document.createElement('span');
+            bars.className = 'redacted-bars';
+            bars.setAttribute('aria-label', 'Locked entry');
+            bars.innerHTML = '<span class="redacted-bar long"></span><span class="redacted-bar short"></span>';
+            top.appendChild(bars);
+            content.appendChild(top);
+
+            const cd = document.createElement('div');
+            cd.className = 'unlock-countdown';
+            cd.textContent = getUnlockCountdown(entry);
+            content.appendChild(cd);
+          } else {
+            const titleEl = document.createElement('span');
+            titleEl.className = 'entry-title';
+            titleEl.textContent = entry.title;
+            top.appendChild(titleEl);
+            content.appendChild(top);
+
+            if ((entry.tags && entry.tags.length) || entry.series) {
+              const metaRow = document.createElement('div');
+              metaRow.className = 'entry-tags';
+              if (entry.series) {
+                const ser = document.createElement('span');
+                ser.className = 'entry-series';
+                ser.textContent = `[${entry.series}]`;
+                metaRow.appendChild(ser);
+              }
+              (entry.tags || []).forEach((t) => {
+                const sp = document.createElement('span');
+                sp.textContent = `#${t}`;
+                metaRow.appendChild(sp);
+              });
+              content.appendChild(metaRow);
+            }
+          }
+
+          btn.appendChild(content);
+          li.appendChild(btn);
+
+          btn.addEventListener('mouseenter', () => {
+            if (menuReady) setSelectedEntry(idx, true);
+          });
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            setSelectedEntry(idx, false);
+            if (locked) {
+              moveBeep();
+              li.classList.remove('nudge');
+              void li.offsetWidth;
+              li.classList.add('nudge');
+              return;
+            }
+            openReader(entry);
+          });
+
+          entryListEl.appendChild(li);
+
+          if (animatePopIn) {
+            listPopTimers.push(
+              setTimeout(() => {
+                moveBeep();
+                li.classList.add('shown');
+                if (idx === filteredEntries.length - 1) {
+                  menuReady = true;
+                  setSelectedEntry(0, false);
+                }
+              }, 80 + idx * 85)
+            );
+          }
+        });
+
+        if (!animatePopIn) {
+          menuReady = true;
+          const keep = Math.min(Math.max(0, selectedIdx), filteredEntries.length - 1);
+          setSelectedEntry(keep, false);
+        }
+      }
+
+      function applyFilters(animatePopIn = false) {
+        const q = filterSearch.trim().toLowerCase();
+        filteredEntries = allEntries.filter((e) => {
+          const locked = isEntryLocked(e);
+          if (filterDate && e.date !== filterDate) return false;
+          if (filterMonth && !e.date.startsWith(filterMonth)) return false;
+          if (filterTag) {
+            if (locked || !(e.tags || []).includes(filterTag)) return false;
+          }
+          if (filterSeries) {
+            if (locked || e.series !== filterSeries) return false;
+          }
+          if (q) {
+            if (locked) return false;
+            const hay = `${e.title} ${e.body} ${(e.tags || []).join(' ')} ${e.series || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const parts = [];
+        if (filterDate) parts.push(formatDisplayDate(filterDate));
+        if (filterMonth) parts.push(filterMonth.replace('-', '.'));
+        if (filterTag) parts.push(`#${filterTag}`);
+        if (filterSeries) parts.push(filterSeries);
+        if (q) parts.push(`"${q}"`);
+        filterStatusEl.textContent = parts.length ? parts.join(' · ') : '';
+        clearFiltersBtn.style.display = parts.length ? 'inline-block' : 'none';
+
+        renderSidebarFilters();
+        renderCalendar();
+        renderEntryList(animatePopIn);
+        saveDiaryState({
+          filterSearch,
+          filterTag,
+          filterSeries,
+          filterMonth,
+          filterDate,
+          calYear,
+          calMonth,
+        });
+      }
+
+      clearFiltersBtn.addEventListener('click', () => {
+        ensureAudio();
+        chime();
+        filterSearch = '';
+        searchInput.value = '';
+        filterTag = null;
+        filterSeries = null;
+        filterMonth = null;
+        filterDate = null;
+        applyFilters();
+      });
+
+      searchInput.addEventListener('input', () => {
+        filterSearch = searchInput.value;
+        applyFilters();
+      });
+
+      calPrevBtn.addEventListener('click', () => {
+        ensureAudio();
+        moveBeep();
+        calMonth--;
+        if (calMonth < 0) {
+          calMonth = 11;
+          calYear--;
+        }
+        renderCalendar();
+      });
+      calNextBtn.addEventListener('click', () => {
+        ensureAudio();
+        moveBeep();
+        calMonth++;
+        if (calMonth > 11) {
+          calMonth = 0;
+          calYear++;
+        }
+        renderCalendar();
+      });
+      calMonthBtn.addEventListener('click', () => {
+        ensureAudio();
+        chime();
+        const ym = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+        filterMonth = filterMonth === ym ? null : ym;
+        filterDate = null;
+        applyFilters();
+        closeMobileDrawer();
+      });
+
+      mobileMenuBtn.addEventListener('click', () => {
+        ensureAudio();
+        chime();
+        sidebarPane.classList.add('open');
+      });
+      mobileMenuClose.addEventListener('click', () => {
+        ensureAudio();
+        chime();
+        sidebarPane.classList.remove('open');
+      });
+
+      // ================================================================
+      // Stage 3: Full-Screen Centered Entry Reader (No ASCII)
+      // ================================================================
+      let readerTyping = false;
+      let readerTimer = null;
+      let currentTitleFull = '';
+      let readerLastClickAt = 0;
+      let readerJustSkippedAt = -1000;
+
+      function finishReaderTitle(fromSkip = false) {
+        if (!readerTyping) return;
+        clearTimeout(readerTimer);
+        readerTyping = false;
+        readerLastClickAt = 0;
+        if (fromSkip) readerJustSkippedAt = performance.now();
+        readerTitle.textContent = currentTitleFull;
+        readerBody.classList.add('visible');
+      }
+
+      function openReader(entry, instantRestore = false, restoredReaderScroll = 0) {
+        if (!instantRestore) chime();
+        savedScrollTop = listPane.scrollTop;
+        sidebarPane.classList.remove('open');
+        currentScreen = 'reader';
+
+        const openedList = Array.isArray(diaryState.readerOpenedDates)
+          ? diaryState.readerOpenedDates.slice()
+          : [];
+        const alreadyOpenedEntry = openedList.includes(entry.date);
+        if (!alreadyOpenedEntry) openedList.push(entry.date);
+        saveDiaryState({
+          view: 'reader',
+          selectedDate: entry.date,
+          readerOpenedDates: openedList,
+          listScrollTop: savedScrollTop,
+        });
+
+        readerMeta.innerHTML = '';
+        const dtSpan = document.createElement('span');
+        dtSpan.className = 'meta-date';
+        dtSpan.textContent = `[${getWeekdayKanji(entry.date)}] ${formatDisplayDate(entry.date)}`;
+        readerMeta.appendChild(dtSpan);
+
+        if (entry.series) {
+          const sSpan = document.createElement('span');
+          sSpan.textContent = `[${entry.series}]`;
+          readerMeta.appendChild(sSpan);
+        }
+        if (entry.tags && entry.tags.length) {
+          const tSpan = document.createElement('span');
+          tSpan.className = 'meta-tags';
+          tSpan.textContent = entry.tags.map((t) => `#${t}`).join('  ');
+          readerMeta.appendChild(tSpan);
+        }
+
+        currentTitleFull = entry.title;
+        readerBody.innerHTML = '';
+        String(entry.body || '')
+          .split(/\n{2,}/)
+          .forEach((para) => {
+            const p = document.createElement('p');
+            p.textContent = para.trim();
+            readerBody.appendChild(p);
+          });
+
+        if (instantRestore || alreadyOpenedEntry) {
+          readerTyping = false;
+          mainLayer.classList.remove('active', 'fade-out');
+          readerLayer.classList.add('active');
+          readerTitle.textContent = currentTitleFull;
+          readerBody.classList.add('visible');
+          readerScroll.scrollTop = instantRestore ? restoredReaderScroll : 0;
+          return;
+        }
+
+        readerTitle.textContent = '';
+        readerBody.classList.remove('visible');
+        readerScroll.scrollTop = 0;
+        saveDiaryState({ readerScrollTop: 0 });
+        mainLayer.classList.add('fade-out');
+        setTimeout(() => {
+          mainLayer.classList.remove('active', 'fade-out');
+          readerLayer.classList.add('active');
+
+          readerTyping = true;
+          readerLastClickAt = 0;
+          let i = 0;
+          function tickTitle() {
+            if (!readerTyping) return;
+            if (i >= currentTitleFull.length) {
+              finishReaderTitle(false);
+              return;
+            }
+            const ch = currentTitleFull[i++];
+            readerTitle.textContent += ch;
+            if (ch !== ' ') beep();
+            let delay = 68;
+            if (ch === '.' || ch === '!' || ch === '?') delay = 220;
+            else if (ch === ' ') delay = 40;
+            readerTimer = setTimeout(tickTitle, delay);
+          }
+          readerTimer = setTimeout(tickTitle, 200);
+        }, 280);
+      }
+
+      function closeReader(useShatter = true) {
+        if (currentScreen !== 'reader') return;
+        clearTimeout(readerTimer);
+        readerTyping = false;
+        saveDiaryState({ view: 'main', selectedDate: null, readerScrollTop: 0 });
+        chime();
+        if (useShatter) shatterElement(readerBackBtn);
+        setTimeout(() => {
+          readerBackBtn.innerHTML = '&lt; back';
+          readerLayer.classList.remove('active', 'fade-out');
+          currentScreen = 'main';
+          mainLayer.classList.add('active');
+          listPane.scrollTop = savedScrollTop;
+          setSelectedEntry(selectedIdx, false);
+        }, useShatter ? 240 : 0);
+      }
+
+      readerBackBtn.addEventListener('click', () => {
+        ensureAudio();
+        closeReader(true);
+      });
+
+      // Click & double-click handlers across Intro & Reader
+      document.addEventListener('click', (e) => {
+        if (leaving) return;
+        if (e.target.closest('a') || e.target.closest('button') || e.target.closest('input')) return;
+        ensureAudio();
+        const now = performance.now();
+
+        if (currentScreen === 'intro') {
+          if (morphPhase === 'break' || !asciiFinished) return;
+          if (now - introJustSkippedAt < 380) return;
+          if (introTyping) {
+            if (now - introLastClickAt <= 340) {
+              finishIntroTyping(true);
+            } else {
+              introLastClickAt = now;
+            }
+            return;
+          }
+          if (introComplete) {
+            enterMainFromIntro();
           }
           return;
         }
-        if (sceneDone && s.mode === 'advance' && sceneIdx < scenes.length - 1) {
-          chime();
-          sceneIdx++;
-          playScene(sceneIdx);
+
+        if (currentScreen === 'reader' && readerTyping) {
+          if (now - readerJustSkippedAt < 380) return;
+          if (now - readerLastClickAt <= 340) {
+            finishReaderTitle(true);
+          } else {
+            readerLastClickAt = now;
+          }
         }
+      });
+
+      document.addEventListener('dblclick', (e) => {
+        if (leaving) return;
+        if (e.target.closest('a') || e.target.closest('button') || e.target.closest('input')) return;
+        ensureAudio();
+        if (currentScreen === 'intro' && introTyping && asciiFinished) {
+          finishIntroTyping(true);
+        } else if (currentScreen === 'reader' && readerTyping) {
+          finishReaderTitle(true);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ensureAudio();
+          if (currentScreen === 'reader') {
+            closeReader(false);
+          } else if (sidebarPane.classList.contains('open')) {
+            chime();
+            sidebarPane.classList.remove('open');
+          } else {
+            goHome(null, currentScreen === 'intro' ? introHomeLink : homeLink);
+          }
+          return;
+        }
+
+        if (document.activeElement === searchInput) return;
+
+        if (currentScreen === 'intro') {
+          if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
+          if (asciiFinished && introComplete && !introTyping && morphPhase !== 'break') {
+            ensureAudio();
+            enterMainFromIntro();
+          }
+          return;
+        }
+
+        if (currentScreen === 'main' && menuReady && !sidebarPane.classList.contains('open')) {
+          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            e.preventDefault();
+            ensureAudio();
+            setSelectedEntry(selectedIdx + 1, true);
+            const selEl = entryListEl.querySelector('.entry-row.selected');
+            if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            ensureAudio();
+            setSelectedEntry(selectedIdx - 1, true);
+            const selEl = entryListEl.querySelector('.entry-row.selected');
+            if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'Enter' || e.key === ' ') {
+            const rowsEls = Array.from(entryListEl.querySelectorAll('.entry-row'));
+            const curRow = rowsEls[selectedIdx];
+            if (curRow) {
+              e.preventDefault();
+              curRow.querySelector('.entry-btn').click();
+            }
+          }
+        }
+      });
+
+      const dataPromise = fetch('/diary-entries.json')
+        .then((r) => {
+          if (!r.ok) throw new Error('Failed to load diary entries');
+          return r.json();
+        })
+        .catch(() => []);
+
+      function showMainScreen(fromIntroMorph = false) {
+        const alreadyRevealedMain = Boolean(diaryState.mainRevealed);
+        const animatePop = fromIntroMorph || !alreadyRevealedMain;
+        saveDiaryState({ introDone: true, mainRevealed: true });
+        if (diaryState.view !== 'reader') {
+          saveDiaryState({ view: 'main' });
+        }
+        currentScreen = 'main';
+        mainLayer.classList.add('active');
+        dataPromise.then((entries) => {
+          allEntries = Array.isArray(entries) ? entries : [];
+          if (!Number.isFinite(diaryState.calYear) && allEntries.length) {
+            const newest = allEntries[0].date;
+            calYear = Number(newest.slice(0, 4));
+            calMonth = Number(newest.slice(5, 7)) - 1;
+          }
+          applyFilters(animatePop);
+          if (!animatePop && Number.isFinite(diaryState.listScrollTop)) {
+            listPane.scrollTop = diaryState.listScrollTop;
+          }
+          if (diaryState.view === 'reader' && diaryState.selectedDate) {
+            const targetEntry = allEntries.find((e) => e.date === diaryState.selectedDate);
+            if (targetEntry && !isEntryLocked(targetEntry)) {
+              openReader(
+                targetEntry,
+                true,
+                Number.isFinite(diaryState.readerScrollTop) ? diaryState.readerScrollTop : 0
+              );
+            } else {
+              saveDiaryState({ view: 'main', selectedDate: null });
+            }
+          }
+        });
       }
 
-      document.addEventListener('click', advance);
-      document.addEventListener('dblclick', (e) => {
-        if (leaving || !isTyping) return;
-        if (e.target.closest('a') || e.target.closest('button')) return;
-        ensureAudio();
-        finishScene(scenes[sceneIdx], true);
-      });
-      document.addEventListener('keydown', (e) => {
-        if (['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
-        advance();
-      });
+      applyHorizontalOrientation();
+      requestAnimationFrame(() => {
+        stage.classList.add('visible');
+        let seen = false;
+        try {
+          seen = sessionStorage.getItem(INTRO_SEEN_KEY) === '1';
+        } catch (_) {}
 
-      setTimeout(() => playScene(0), 300);
+        if (seen || diaryState.introDone) {
+          showMainScreen(false);
+        } else if (diaryState.introStarted) {
+          // Left halfway through intro: restore finished intro text & ASCII immediately
+          introLayer.classList.add('active');
+          introRunning = true;
+          resizeCanvas();
+          asciiStart = performance.now() - 10000;
+          asciiFinished = true;
+          introTyping = false;
+          introComplete = true;
+          rpgDialog.classList.add('active');
+          rpgOutput.textContent = INTRO_TEXT;
+          rpgArrow.classList.add('visible');
+          scheduleIntroHint();
+          requestAnimationFrame(renderIntro);
+        } else {
+          saveDiaryState({ view: 'intro', introStarted: true });
+          introLayer.classList.add('active');
+          introRunning = true;
+          resizeCanvas();
+          requestAnimationFrame(renderIntro);
+        }
+      });
     </script>
   </body>
 </html>

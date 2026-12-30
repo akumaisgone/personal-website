@@ -149,6 +149,7 @@
         <p><span id="typed"></span><span id="next-arrow" class="rpg-next-arrow">▼</span></p>
       </main>
     </div>
+    <script src="/session-state.js"></script>
     <script src="/sfx.js"></script>
     <script>
       const stage = document.getElementById('page-stage');
@@ -306,7 +307,7 @@
       requestAnimationFrame(() => wrap.classList.add('visible'));
 
       let lastClickAt = 0;
-      let justSkippedAt = 0;
+      let justSkippedAt = -1000;
 
       function finishScene(s, fromSkip = false) {
         clearTimeout(typeTimer);
@@ -342,7 +343,23 @@
         target.appendChild(document.createTextNode(s.suffix));
       }
 
+      const STUB_PAGE_ID = 'stub:' + window.location.pathname;
+      const savedStubState = window.akumaSession ? window.akumaSession.get(STUB_PAGE_ID) : null;
+      let maxStubScene =
+        savedStubState && Number.isFinite(savedStubState.maxScene) ? savedStubState.maxScene : -1;
+
+      function persistStubScene(idx) {
+        if (idx > maxStubScene) maxStubScene = idx;
+        if (window.akumaSession) {
+          window.akumaSession.save(STUB_PAGE_ID, {
+            lastScene: idx,
+            maxScene: maxStubScene,
+          });
+        }
+      }
+
       function playScene(idx) {
+        persistStubScene(idx);
         const s = scenes[idx];
         target.textContent = '';
         arrowEl.classList.remove('visible');
@@ -392,7 +409,12 @@
         if (sceneDone && s.mode === 'advance' && sceneIdx < scenes.length - 1) {
           chime();
           sceneIdx++;
-          playScene(sceneIdx);
+          if (sceneIdx <= maxStubScene) {
+            persistStubScene(sceneIdx);
+            finishScene(scenes[sceneIdx]);
+          } else {
+            playScene(sceneIdx);
+          }
         }
       }
 
@@ -408,7 +430,13 @@
         advance();
       });
 
-      setTimeout(() => playScene(0), 300);
+      if (savedStubState && Number.isFinite(savedStubState.lastScene)) {
+        sceneIdx = Math.min(scenes.length - 1, Math.max(0, savedStubState.lastScene));
+        persistStubScene(sceneIdx);
+        finishScene(scenes[sceneIdx]);
+      } else {
+        setTimeout(() => playScene(0), 300);
+      }
     </script>
   </body>
 </html>

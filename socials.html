@@ -308,6 +308,7 @@
       </section>
     </div>
 
+    <script src="/session-state.js"></script>
     <script src="/sfx.js"></script>
     <script>
       const stage = document.getElementById('page-stage');
@@ -552,6 +553,7 @@
         if (withSound && next !== selectedIdx) moveBeep();
         selectedIdx = next;
         socialLinks.forEach((el, i) => el.classList.toggle('selected', i === selectedIdx));
+        if (window.akumaSession) window.akumaSession.save('socials', { selectedIdx });
       }
 
       homeLink.addEventListener('click', goHome);
@@ -661,10 +663,33 @@
         requestAnimationFrame(render);
       }
 
-      requestAnimationFrame(() => {
-        stage.classList.add('visible');
-        requestAnimationFrame(render);
-      });
+      const savedSocialState = window.akumaSession ? window.akumaSession.get('socials') : null;
+      const socialsPanelEl = headingEl.parentElement;
+      if (window.akumaSession) {
+        window.akumaSession.save('socials', { seen: true });
+        if (socialsPanelEl) window.akumaSession.bindScroll('socials', socialsPanelEl);
+      }
+
+      if (savedSocialState && savedSocialState.seen) {
+        asciiFinished = true;
+        headingEl.textContent = 'find me here!';
+        socialItems.forEach((item) => item.classList.add('shown'));
+        menuReady = true;
+        setSelectedSocial(Number.isFinite(savedSocialState.selectedIdx) ? savedSocialState.selectedIdx : 0, false);
+        startTime = performance.now() - 10000;
+        requestAnimationFrame(() => {
+          stage.classList.add('visible');
+          if (socialsPanelEl && Number.isFinite(savedSocialState.scrollTop)) {
+            socialsPanelEl.scrollTop = savedSocialState.scrollTop;
+          }
+          requestAnimationFrame(render);
+        });
+      } else {
+        requestAnimationFrame(() => {
+          stage.classList.add('visible');
+          requestAnimationFrame(render);
+        });
+      }
     </script>
   </body>
 </html>

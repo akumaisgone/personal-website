@@ -362,6 +362,7 @@
       allow="fullscreen; autoplay; accelerometer; gyroscope"
     ></iframe>
 
+    <script src="/session-state.js"></script>
     <script src="/sfx.js"></script>
     <script>
       const outputEl = document.getElementById('rpg-output');
@@ -395,6 +396,18 @@
       let idleHintTimer = null;
       let introExited = false;
 
+      const savedHomeState = window.akumaSession ? window.akumaSession.get('home') : null;
+      let maxHomeLineIdx =
+        savedHomeState && Number.isFinite(savedHomeState.maxLineIdx)
+          ? savedHomeState.maxLineIdx
+          : -1;
+
+      function saveHomeState(patch) {
+        if (window.akumaSession) {
+          window.akumaSession.save('home', patch);
+        }
+      }
+
       function scheduleIdleHint() {
         clearTimeout(idleHintTimer);
         continuePrompt.classList.remove('visible');
@@ -409,7 +422,7 @@
       }
 
       let lastClickAt = 0;
-      let justSkippedAt = 0;
+      let justSkippedAt = -1000;
 
       function finishCurrentLineImmediately() {
         if (!isTyping) return;
@@ -423,6 +436,12 @@
       }
 
       function typeLine(index) {
+        if (index > maxHomeLineIdx) maxHomeLineIdx = index;
+        saveHomeState({
+          phase: 'intro',
+          lineIdx: index,
+          maxLineIdx: maxHomeLineIdx,
+        });
         const text = scriptLines[index];
         outputEl.textContent = '';
         arrowEl.classList.remove('visible');
@@ -596,12 +615,23 @@
         if (withSound && next !== selectedMenuIdx) playMenuMoveBeep();
         selectedMenuIdx = next;
         menuItems.forEach((el, i) => el.classList.toggle('selected', i === selectedMenuIdx));
+        saveHomeState({ selectedMenuIdx });
       }
 
-      function revealMenu() {
+      function revealMenu(instant = false) {
         if (menuReady) return;
         menuReady = true;
+        saveHomeState({ phase: 'menu', menuSeen: true });
         rpgMenu.classList.add('ready');
+        if (instant) {
+          const restoredSel =
+            savedHomeState && Number.isFinite(savedHomeState.selectedMenuIdx)
+              ? savedHomeState.selectedMenuIdx
+              : 0;
+          menuItems.forEach((item) => item.classList.add('shown'));
+          setSelectedMenu(restoredSel, false);
+          return;
+        }
         menuItems.forEach((item, idx) => {
           setTimeout(() => {
             item.classList.add('shown');
@@ -727,6 +757,9 @@
       }
 
       function enterFullscreen() {
+        try {
+          sessionStorage.setItem('akuma_fullscreen_wanted', '1');
+        } catch (_) {}
         const el = document.documentElement;
         try {
           if (!document.fullscreenElement && !document.webkitFullscreenElement) {
@@ -839,6 +872,7 @@
         waitingForRotate = false;
         rotateOverlay.classList.remove('active');
         rotateOverlay.setAttribute('aria-hidden', 'true');
+        saveHomeState({ phase: 'menu', menuSeen: true });
 
         if (window.innerHeight > window.innerWidth) {
           forcedRotation = dirOverride || detectedTilt || 'cw';
@@ -901,12 +935,25 @@
         if (lineComplete && currentLineIdx < scriptLines.length - 1) {
           playAdvanceChime();
           currentLineIdx++;
-          typeLine(currentLineIdx);
+          if (currentLineIdx <= maxHomeLineIdx) {
+            saveHomeState({ phase: 'intro', lineIdx: currentLineIdx, maxLineIdx: maxHomeLineIdx });
+            outputEl.textContent = scriptLines[currentLineIdx];
+            isTyping = false;
+            lineComplete = true;
+            arrowEl.classList.add('visible');
+            scheduleIdleHint();
+          } else {
+            typeLine(currentLineIdx);
+          }
           return;
         }
 
         if (lineComplete && currentLineIdx === scriptLines.length - 1) {
           introExited = true;
+          try {
+            sessionStorage.setItem('akuma_home_intro_seen', '1');
+          } catch (_) {}
+          saveHomeState({ phase: 'menu', menuSeen: true });
           clearIdleHint();
           playAdvanceChime();
           enterFullscreen();
@@ -956,7 +1003,17 @@
         handleAdvance();
       });
 
-      if (window.location.hash === '#menu') {
+      let homeIntroSeen = false;
+      try {
+        homeIntroSeen = sessionStorage.getItem('akuma_home_intro_seen') === '1';
+      } catch (_) {}
+
+      const restoreMenu =
+        window.location.hash === '#menu' ||
+        homeIntroSeen ||
+        Boolean(savedHomeState && savedHomeState.phase === 'menu');
+
+      if (restoreMenu) {
         introExited = true;
         document.getElementById('intro-screen').style.display = 'none';
         if (isMobilePortrait()) {
@@ -972,7 +1029,27 @@
         lastElapsed = 10;
         resize();
         requestAnimationFrame(renderAscii);
-        revealMenu();
+        revealMenu(true);
+
+        if (window.self === window.top) {
+          const unlockAfterSkip = () => {
+            ensureAudio();
+            requestSensorPermissions();
+            enterFullscreen();
+          };
+          ['pointerdown', 'keydown'].forEach((ev) => {
+            window.addEventListener(ev, unlockAfterSkip, { once: true, capture: true });
+          });
+        }
+      } else if (savedHomeState && savedHomeState.phase === 'intro' && Number.isFinite(savedHomeState.lineIdx)) {
+        currentLineIdx = Math.min(scriptLines.length - 1, Math.max(0, savedHomeState.lineIdx));
+        if (currentLineIdx > maxHomeLineIdx) maxHomeLineIdx = currentLineIdx;
+        saveHomeState({ phase: 'intro', lineIdx: currentLineIdx, maxLineIdx: maxHomeLineIdx });
+        outputEl.textContent = scriptLines[currentLineIdx];
+        isTyping = false;
+        lineComplete = true;
+        arrowEl.classList.add('visible');
+        scheduleIdleHint();
       } else {
         setTimeout(() => typeLine(0), 350);
       }

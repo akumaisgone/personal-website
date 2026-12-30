@@ -167,6 +167,22 @@
   }
   window.akumaSfx = engine;
 
+  // Restore fullscreen on first interaction when already entered earlier this session
+  if (window.self === window.top) {
+    const restoreFullscreen = () => {
+      try {
+        if (sessionStorage.getItem('akuma_fullscreen_wanted') !== '1') return;
+        if (document.fullscreenElement || document.webkitFullscreenElement) return;
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } catch (_) {}
+    };
+    ['pointerdown', 'keydown'].forEach((ev) => {
+      window.addEventListener(ev, restoreFullscreen, { passive: true, capture: true });
+    });
+  }
+
   function setupVerticalMonitorAdvisory() {
     if (window.self !== window.top) return;
     if (document.getElementById('pc-vertical-advisory')) return;
