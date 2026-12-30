@@ -641,8 +641,18 @@
         }, btnEl ? 300 : 0);
       }
 
-      function renderDetailsImmediate() {
+      let lastClickAt = 0;
+      let justSkippedAt = 0;
+      let detailTimers = [];
+
+      function clearDetailTimers() {
         clearTimeout(typeTimer);
+        detailTimers.forEach((id) => clearTimeout(id));
+        detailTimers = [];
+      }
+
+      function renderDetailsImmediate() {
+        clearDetailTimers();
         dialogEl.classList.remove('active');
         outputEl.textContent = '';
         arrowEl.classList.remove('visible');
@@ -682,6 +692,7 @@
         el.textContent = '';
         let i = 0;
         function step() {
+          if (!isTyping) return;
           if (i >= text.length) {
             onDone();
             return;
@@ -698,6 +709,7 @@
       }
 
       function startDetailsScene() {
+        clearDetailTimers();
         dialogEl.classList.remove('active');
         outputEl.textContent = '';
         arrowEl.classList.remove('visible');
@@ -706,6 +718,7 @@
         detailsOutro.textContent = '';
         factsItems.forEach((f) => f.classList.remove('shown'));
 
+        lastClickAt = 0;
         isTyping = true;
         sceneTextComplete = false;
 
@@ -713,20 +726,21 @@
         typeIntoElement(detailsHeading, 'some specific details about me:', () => {
           // 2. Reveal each bullet point vertically one below the last at a readable pace
           factsItems.forEach((item, idx) => {
-            setTimeout(() => {
+            detailTimers.push(setTimeout(() => {
               item.classList.add('shown');
               detailsPanel.scrollTop = detailsPanel.scrollHeight;
-            }, 220 + idx * 780);
+            }, 220 + idx * 780));
           });
 
           const listDoneDelay = 220 + factsItems.length * 780 + 350;
-          setTimeout(() => {
+          detailTimers.push(setTimeout(() => {
             // 3. Type the closing line + "get to know akuma!" button
             const prefix = 'if you came till here and want to know more about me check out ';
             const btnLabel = 'get to know akuma!';
             const fullOutro = prefix + btnLabel;
             let k = 0;
             function stepOutro() {
+              if (!isTyping) return;
               if (k >= fullOutro.length) {
                 detailsOutro.textContent = prefix;
                 const a = document.createElement('a');
@@ -749,7 +763,7 @@
               typeTimer = setTimeout(stepOutro, delay);
             }
             stepOutro();
-          }, listDoneDelay);
+          }, listDoneDelay));
         });
       }
 
@@ -773,6 +787,7 @@
         outputEl.textContent = '';
         arrowEl.classList.remove('visible');
         dialogEl.classList.add('active');
+        lastClickAt = 0;
         isTyping = true;
         sceneTextComplete = false;
 
@@ -807,11 +822,18 @@
         typeTimer = setTimeout(step, 250);
       }
 
-      function finishSceneTextImmediately() {
+      function finishSceneTextImmediately(fromSkip = false) {
         const scene = scenes[sceneIdx];
-        if (scene.type === 'details') return;
+        if (scene.type === 'details') {
+          if (fromSkip) justSkippedAt = performance.now();
+          lastClickAt = 0;
+          renderDetailsImmediate();
+          return;
+        }
         clearTimeout(typeTimer);
         isTyping = false;
+        lastClickAt = 0;
+        if (fromSkip) justSkippedAt = performance.now();
         if (scene.type === 'highlight') {
           renderHighlightText(scene, scene.text.length);
         } else {
@@ -889,8 +911,15 @@
       function handleAdvance() {
         if (leaving || morphPhase !== null || !asciiFinished) return;
         ensureAudio();
+        const now = performance.now();
+        if (now - justSkippedAt < 380) return;
+
         if (isTyping) {
-          finishSceneTextImmediately();
+          if (now - lastClickAt <= 340) {
+            finishSceneTextImmediately(true);
+          } else {
+            lastClickAt = now;
+          }
           return;
         }
         if (sceneTextComplete && sceneIdx < scenes.length - 1) {
@@ -901,6 +930,14 @@
       document.addEventListener('click', (e) => {
         if (e.target.closest('a') || e.target.closest('button')) return;
         handleAdvance();
+      });
+
+      document.addEventListener('dblclick', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        if (!leaving && morphPhase === null && asciiFinished && isTyping) {
+          ensureAudio();
+          finishSceneTextImmediately(true);
+        }
       });
 
       document.addEventListener('keydown', (e) => {

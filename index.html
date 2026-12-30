@@ -408,12 +408,16 @@
         continuePrompt.classList.remove('visible');
       }
 
+      let lastClickAt = 0;
+      let justSkippedAt = 0;
+
       function finishCurrentLineImmediately() {
         if (!isTyping) return;
         clearTimeout(typeTimer);
         outputEl.textContent = scriptLines[currentLineIdx];
         isTyping = false;
         lineComplete = true;
+        justSkippedAt = performance.now();
         arrowEl.classList.add('visible');
         scheduleIdleHint();
       }
@@ -423,11 +427,13 @@
         outputEl.textContent = '';
         arrowEl.classList.remove('visible');
         clearIdleHint();
+        lastClickAt = 0;
         isTyping = true;
         lineComplete = false;
 
         let i = 0;
         function step() {
+          if (!isTyping) return;
           if (i >= text.length) {
             isTyping = false;
             lineComplete = true;
@@ -879,8 +885,16 @@
         ensureAudio();
         requestSensorPermissions();
 
+        const now = performance.now();
+        if (now - justSkippedAt < 380) return;
+
         if (isTyping) {
-          finishCurrentLineImmediately();
+          if (now - lastClickAt <= 340) {
+            lastClickAt = 0;
+            finishCurrentLineImmediately();
+          } else {
+            lastClickAt = now;
+          }
           return;
         }
 
@@ -909,6 +923,14 @@
       }
 
       document.addEventListener('click', handleAdvance);
+      document.addEventListener('dblclick', () => {
+        if (!introExited && isTyping) {
+          ensureAudio();
+          requestSensorPermissions();
+          lastClickAt = 0;
+          finishCurrentLineImmediately();
+        }
+      });
       document.addEventListener('keydown', (e) => {
         if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
         if (e.repeat) return;

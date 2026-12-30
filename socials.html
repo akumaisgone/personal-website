@@ -111,11 +111,13 @@
         display: flex;
         align-items: center;
         opacity: 0;
+        pointer-events: none;
         transform: translateY(-8px);
         transition: opacity 0.35s ease, transform 0.35s ease;
       }
       .social-item.shown {
         opacity: 1;
+        pointer-events: auto;
         transform: translateY(0);
       }
       .social-link {
@@ -580,12 +582,51 @@
         });
       });
 
+      let headingTyping = false;
+      let headingTimer = null;
+      let lastClickAt = 0;
+
+      function finishSocialHeadingImmediately() {
+        if (!headingTyping) return;
+        clearTimeout(headingTimer);
+        headingTyping = false;
+        lastClickAt = 0;
+        headingEl.textContent = 'find me here!';
+        socialItems.forEach((item) => item.classList.add('shown'));
+        menuReady = true;
+        setSelectedSocial(0, false);
+      }
+
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        ensureAudio();
+        if (!headingTyping) return;
+        const now = performance.now();
+        if (now - lastClickAt <= 340) {
+          finishSocialHeadingImmediately();
+        } else {
+          lastClickAt = now;
+        }
+      });
+
+      document.addEventListener('dblclick', (e) => {
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        if (headingTyping) {
+          ensureAudio();
+          finishSocialHeadingImmediately();
+        }
+      });
+
       function startSocialsReveal() {
         const headingText = 'find me here!';
         headingEl.textContent = '';
+        headingTyping = true;
+        lastClickAt = 0;
         let i = 0;
         function tick() {
+          if (!headingTyping) return;
           if (i >= headingText.length) {
+            headingTyping = false;
             socialItems.forEach((item, idx) => {
               setTimeout(() => {
                 moveBeep();
@@ -604,7 +645,7 @@
           let delay = 68;
           if (ch === '!') delay = 220;
           else if (ch === ' ') delay = 40;
-          setTimeout(tick, delay);
+          headingTimer = setTimeout(tick, delay);
         }
         tick();
       }

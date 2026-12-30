@@ -438,6 +438,19 @@
         navigateWithFade('/#menu', e, endHomeLink, { clearStack: true })
       );
 
+      let lastClickAt = 0;
+      let justSkippedAt = 0;
+
+      function finishCurrentStepImmediately(s) {
+        if (!isTyping) return;
+        clearTimeout(typeTimer);
+        isTyping = false;
+        stepDone = true;
+        lastClickAt = 0;
+        justSkippedAt = performance.now();
+        renderFinishedStep(s);
+      }
+
       function renderFinishedStep(s) {
         outputEl.textContent = s.text;
         activeNameInput = null;
@@ -502,6 +515,7 @@
         sendingMsg = false;
         endOption.classList.remove('visible');
         activeNameInput = null;
+        lastClickAt = 0;
         isTyping = true;
         stepDone = false;
 
@@ -510,6 +524,7 @@
         let i = 0;
 
         function tick() {
+          if (!isTyping) return;
           if (i >= fullPlain.length) {
             isTyping = false;
             stepDone = true;
@@ -550,11 +565,15 @@
         }
         ensureAudio();
 
+        const now = performance.now();
+        if (now - justSkippedAt < 380) return;
+
         if (isTyping) {
-          clearTimeout(typeTimer);
-          isTyping = false;
-          stepDone = true;
-          renderFinishedStep(s);
+          if (now - lastClickAt <= 340) {
+            finishCurrentStepImmediately(s);
+          } else {
+            lastClickAt = now;
+          }
           return;
         }
 
@@ -677,6 +696,19 @@
       });
 
       document.addEventListener('click', advance);
+      document.addEventListener('dblclick', (e) => {
+        if (leaving || !isTyping) return;
+        if (
+          e.target.closest('a') ||
+          e.target.closest('input') ||
+          e.target.closest('textarea') ||
+          e.target.closest('button')
+        ) {
+          return;
+        }
+        ensureAudio();
+        finishCurrentStepImmediately(steps[stepIdx]);
+      });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           goBackOrHome(null);

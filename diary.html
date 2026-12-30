@@ -305,10 +305,15 @@
 
       requestAnimationFrame(() => wrap.classList.add('visible'));
 
-      function finishScene(s) {
+      let lastClickAt = 0;
+      let justSkippedAt = 0;
+
+      function finishScene(s, fromSkip = false) {
         clearTimeout(typeTimer);
         isTyping = false;
         sceneDone = true;
+        lastClickAt = 0;
+        if (fromSkip) justSkippedAt = performance.now();
         if (s.mode === 'advance') {
           target.textContent = s.text;
           arrowEl.classList.add('visible');
@@ -341,12 +346,14 @@
         const s = scenes[idx];
         target.textContent = '';
         arrowEl.classList.remove('visible');
+        lastClickAt = 0;
         isTyping = true;
         sceneDone = false;
         const full = s.mode === 'advance' ? s.text : s.prefix + s.linkLabel + s.suffix;
         let i = 0;
 
         function tick() {
+          if (!isTyping) return;
           if (i >= full.length) {
             finishScene(s);
             return;
@@ -371,8 +378,15 @@
         if (e && (e.target.closest('a') || e.target.closest('button'))) return;
         ensureAudio();
         const s = scenes[sceneIdx];
+        const now = performance.now();
+        if (now - justSkippedAt < 380) return;
+
         if (isTyping) {
-          finishScene(s);
+          if (now - lastClickAt <= 340) {
+            finishScene(s, true);
+          } else {
+            lastClickAt = now;
+          }
           return;
         }
         if (sceneDone && s.mode === 'advance' && sceneIdx < scenes.length - 1) {
@@ -383,6 +397,12 @@
       }
 
       document.addEventListener('click', advance);
+      document.addEventListener('dblclick', (e) => {
+        if (leaving || !isTyping) return;
+        if (e.target.closest('a') || e.target.closest('button')) return;
+        ensureAudio();
+        finishScene(scenes[sceneIdx], true);
+      });
       document.addEventListener('keydown', (e) => {
         if (['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
         advance();

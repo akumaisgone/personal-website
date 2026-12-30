@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>悪魔 :: donate</title>
+    <title>悪魔 :: donate :3</title>
     <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
     <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png?v=2" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
@@ -36,11 +36,15 @@
         inset: 0;
         background-color: #000000;
         container-type: size;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4cqh 6cqw;
-        overflow-y: auto;
+        opacity: 0;
+        transition: opacity 0.55s ease;
+      }
+      #page-stage.visible {
+        opacity: 1;
+      }
+      #page-stage.fade-out {
+        opacity: 0;
+        pointer-events: none;
       }
       #page-stage.rotated-cw,
       #page-stage.rotated-ccw {
@@ -57,68 +61,65 @@
       #page-stage.rotated-ccw {
         transform: translate(-50%, -50%) rotate(-90deg);
       }
-      .wrap {
-        width: 100%;
-        max-width: 78cqw;
-        opacity: 0;
-        transition: opacity 0.6s ease;
-      }
-      .wrap.visible {
-        opacity: 1;
-      }
-      .wrap.fade-out {
-        opacity: 0;
-      }
       .home-link {
         position: absolute;
         left: clamp(16px, 3.5cqw, 36px);
         top: clamp(14px, 3.5cqh, 32px);
-        color: #9a9a9a;
+        color: #b0b0b0;
+        text-shadow:
+          0 0 6px #000000,
+          0 0 12px #000000;
         text-decoration: none;
-        font-size: clamp(9px, 1.1cqw, 14px);
-        transition: color 0.15s ease, text-shadow 0.15s ease;
+        font-size: clamp(8px, 0.95cqw, 12px);
+        transition: color 0.15s ease;
+        z-index: 30;
         cursor: pointer;
-        z-index: 20;
       }
       .home-link:hover {
         color: #ffffff;
-        text-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
       }
-      .shatter-piece {
-        display: inline-block;
-        transition:
-          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 0.38s ease;
-        will-change: transform, opacity;
+      .layer {
+        position: absolute;
+        inset: 0;
+        display: none;
+        opacity: 0;
+        transition: opacity 0.55s ease;
       }
-      p {
+      .layer.active {
+        display: flex;
+        opacity: 1;
+      }
+      .layer.fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* Intro stage */
+      #intro-stage {
+        align-items: center;
+        justify-content: center;
+        padding: 4cqh 6cqw;
+        z-index: 20;
+      }
+      .dialog-wrap {
+        width: 100%;
+        max-width: 78cqw;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(16px, 3.5cqh, 28px);
+      }
+      .sentence {
         margin: 0;
-        color: #ffffff;
-        font-size: clamp(9.5px, 1.2cqw, 18px);
+        width: 100%;
+        font-size: clamp(10px, 1.25cqw, 20px);
         line-height: 2.1;
         text-align: center;
-        white-space: pre-wrap;
         word-break: break-word;
       }
-      .link-btn {
-        display: inline-block;
-        color: #4da6ff;
-        font-family: "Press Start 2P", "Courier New", monospace;
-        font-style: italic;
-        text-decoration: underline;
-        text-underline-offset: 4px;
-        background: transparent;
-        border: none;
-        padding: 0 2px;
-        font-size: inherit;
-        line-height: inherit;
-        cursor: pointer;
-        transition: color 0.15s ease;
-      }
-      .link-btn:hover,
-      .link-btn:focus-visible {
-        color: #8cc8ff;
-        outline: none;
+      #typed-output {
+        white-space: pre-wrap;
       }
       .rpg-next-arrow {
         display: none;
@@ -140,36 +141,436 @@
           transform: translateY(3px);
         }
       }
+      .country-picker {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(14px, 3cqh, 22px);
+      }
+      .country-picker.active {
+        display: flex;
+      }
+      .country-select {
+        width: min(380px, 68cqw);
+        background-color: #000000;
+        color: #ffffff;
+        border: none;
+        border-bottom: 2px solid #ffffff;
+        padding: 10px 8px;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-size: clamp(9px, 1.05cqw, 15px);
+        line-height: 1.6;
+        text-align: center;
+        outline: none;
+        cursor: pointer;
+      }
+      .country-select option {
+        background-color: #000000;
+        color: #ffffff;
+      }
+      .link-btn {
+        display: inline-block;
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-style: italic;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        background: transparent;
+        border: none;
+        padding: 2px 4px;
+        font-size: clamp(9px, 1.1cqw, 16px);
+        line-height: inherit;
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .link-btn:hover,
+      .link-btn:focus-visible {
+        color: #ffe14d;
+        outline: none;
+      }
+      /* Options ASCII stage */
+      #options-stage {
+        z-index: 10;
+      }
+      #canvas-stage {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .options-panel {
+        position: absolute;
+        left: 4.5cqw;
+        right: 57cqw;
+        top: 50%;
+        transform: translateY(-50%);
+        max-height: 82cqh;
+        overflow-y: auto;
+        z-index: 15;
+      }
+      .options-heading {
+        margin: 0 0 clamp(14px, 3.2cqh, 28px);
+        color: #ffffff;
+        font-size: clamp(8.5px, 1.05cqw, 16px);
+        line-height: 1.9;
+        min-height: 1.9em;
+      }
+      .options-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: clamp(10px, 2.4cqh, 22px);
+      }
+      .option-item {
+        display: flex;
+        align-items: center;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-8px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+      .option-item.shown {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+      .option-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(9px, 1.1cqw, 14px);
+        color: #4da6ff;
+        font-family: "Press Start 2P", "Courier New", monospace;
+        font-style: italic;
+        text-decoration: none;
+        background: transparent;
+        border: none;
+        padding: 0;
+        font-size: clamp(8.5px, 1.12cqw, 16px);
+        line-height: 1.6;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.15s ease, transform 0.15s ease;
+      }
+      .option-label {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .menu-cursor {
+        display: inline-block;
+        width: 1em;
+        opacity: 0;
+        color: #ffe14d;
+        font-style: normal;
+        text-decoration: none;
+      }
+      .option-btn.selected,
+      .option-btn:hover,
+      .option-btn:focus-visible {
+        color: #ffe14d;
+        transform: translateX(12px);
+        outline: none;
+      }
+      .option-btn.selected .menu-cursor,
+      .option-btn:hover .menu-cursor,
+      .option-btn:focus-visible .menu-cursor {
+        opacity: 1;
+        animation: menuCursorBlink 0.7s steps(2, start) infinite;
+      }
+      .options-outro {
+        margin: clamp(14px, 3cqh, 26px) 0 0;
+        color: #ffffff;
+        font-size: clamp(8px, 0.95cqw, 14px);
+        line-height: 1.95;
+        min-height: 1.95em;
+      }
+      .options-outro .link-btn {
+        font-size: inherit;
+        padding: 0 2px;
+      }
+      @keyframes menuCursorBlink {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        50% {
+          transform: translateX(3px);
+        }
+      }
+      /* QR stage */
+      #qr-stage {
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: clamp(12px, 2.8cqh, 24px);
+        padding: 4cqh 6cqw;
+        z-index: 25;
+      }
+      .qr-caption {
+        margin: 0;
+        color: #ffffff;
+        font-size: clamp(10px, 1.25cqw, 20px);
+        line-height: 1.9;
+        text-align: center;
+        min-height: 1.9em;
+      }
+      .qr-img {
+        display: block;
+        width: min(260px, 42cqh, 44cqw);
+        height: auto;
+        border-radius: 12px;
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.45s ease, transform 0.45s ease;
+      }
+      .qr-img.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .qr-download {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.45s ease, color 0.15s ease;
+      }
+      .qr-download.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .shatter-piece {
+        display: inline-block;
+        transition:
+          transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.38s ease;
+        will-change: transform, opacity;
+      }
     </style>
   </head>
   <body>
     <div id="page-stage">
       <a class="home-link" id="home-link" href="/#menu">&lt; home</a>
-      <main class="wrap" id="wrap">
-        <p><span id="typed"></span><span id="next-arrow" class="rpg-next-arrow">▼</span></p>
-      </main>
+
+      <!-- 1. Intro & Country Prompt -->
+      <section class="layer active" id="intro-stage" aria-live="polite">
+        <div class="dialog-wrap">
+          <p class="sentence" id="sentence-line"><span id="typed-output"></span><span id="next-arrow" class="rpg-next-arrow">▼</span></p>
+          <div class="country-picker" id="country-picker">
+            <select id="country-select" class="country-select" aria-label="Select your country">
+              <option value="" disabled selected>-- select country --</option>
+              <option value="India">India</option>
+              <option value="United States">United States</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Canada">Canada</option>
+              <option value="Australia">Australia</option>
+              <option value="Germany">Germany</option>
+              <option value="France">France</option>
+              <option value="Japan">Japan</option>
+              <option value="Singapore">Singapore</option>
+              <option value="United Arab Emirates">United Arab Emirates</option>
+              <option value="Afghanistan">Afghanistan</option>
+              <option value="Albania">Albania</option>
+              <option value="Algeria">Algeria</option>
+              <option value="Andorra">Andorra</option>
+              <option value="Angola">Angola</option>
+              <option value="Argentina">Argentina</option>
+              <option value="Armenia">Armenia</option>
+              <option value="Austria">Austria</option>
+              <option value="Azerbaijan">Azerbaijan</option>
+              <option value="Bahrain">Bahrain</option>
+              <option value="Bangladesh">Bangladesh</option>
+              <option value="Belarus">Belarus</option>
+              <option value="Belgium">Belgium</option>
+              <option value="Belize">Belize</option>
+              <option value="Benin">Benin</option>
+              <option value="Bhutan">Bhutan</option>
+              <option value="Bolivia">Bolivia</option>
+              <option value="Bosnia and Herzegovina">Bosnia and Herzegovina</option>
+              <option value="Botswana">Botswana</option>
+              <option value="Brazil">Brazil</option>
+              <option value="Brunei">Brunei</option>
+              <option value="Bulgaria">Bulgaria</option>
+              <option value="Cambodia">Cambodia</option>
+              <option value="Cameroon">Cameroon</option>
+              <option value="Chile">Chile</option>
+              <option value="China">China</option>
+              <option value="Colombia">Colombia</option>
+              <option value="Costa Rica">Costa Rica</option>
+              <option value="Croatia">Croatia</option>
+              <option value="Cuba">Cuba</option>
+              <option value="Cyprus">Cyprus</option>
+              <option value="Czech Republic">Czech Republic</option>
+              <option value="Denmark">Denmark</option>
+              <option value="Dominican Republic">Dominican Republic</option>
+              <option value="Ecuador">Ecuador</option>
+              <option value="Egypt">Egypt</option>
+              <option value="El Salvador">El Salvador</option>
+              <option value="Estonia">Estonia</option>
+              <option value="Ethiopia">Ethiopia</option>
+              <option value="Fiji">Fiji</option>
+              <option value="Finland">Finland</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Ghana">Ghana</option>
+              <option value="Greece">Greece</option>
+              <option value="Guatemala">Guatemala</option>
+              <option value="Honduras">Honduras</option>
+              <option value="Hong Kong">Hong Kong</option>
+              <option value="Hungary">Hungary</option>
+              <option value="Iceland">Iceland</option>
+              <option value="Indonesia">Indonesia</option>
+              <option value="Iran">Iran</option>
+              <option value="Iraq">Iraq</option>
+              <option value="Ireland">Ireland</option>
+              <option value="Israel">Israel</option>
+              <option value="Italy">Italy</option>
+              <option value="Jamaica">Jamaica</option>
+              <option value="Jordan">Jordan</option>
+              <option value="Kazakhstan">Kazakhstan</option>
+              <option value="Kenya">Kenya</option>
+              <option value="Kuwait">Kuwait</option>
+              <option value="Kyrgyzstan">Kyrgyzstan</option>
+              <option value="Laos">Laos</option>
+              <option value="Latvia">Latvia</option>
+              <option value="Lebanon">Lebanon</option>
+              <option value="Libya">Libya</option>
+              <option value="Lithuania">Lithuania</option>
+              <option value="Luxembourg">Luxembourg</option>
+              <option value="Macau">Macau</option>
+              <option value="Madagascar">Madagascar</option>
+              <option value="Malaysia">Malaysia</option>
+              <option value="Maldives">Maldives</option>
+              <option value="Malta">Malta</option>
+              <option value="Mauritius">Mauritius</option>
+              <option value="Mexico">Mexico</option>
+              <option value="Moldova">Moldova</option>
+              <option value="Monaco">Monaco</option>
+              <option value="Mongolia">Mongolia</option>
+              <option value="Montenegro">Montenegro</option>
+              <option value="Morocco">Morocco</option>
+              <option value="Myanmar">Myanmar</option>
+              <option value="Namibia">Namibia</option>
+              <option value="Nepal">Nepal</option>
+              <option value="Netherlands">Netherlands</option>
+              <option value="New Zealand">New Zealand</option>
+              <option value="Nicaragua">Nicaragua</option>
+              <option value="Nigeria">Nigeria</option>
+              <option value="North Macedonia">North Macedonia</option>
+              <option value="Norway">Norway</option>
+              <option value="Oman">Oman</option>
+              <option value="Pakistan">Pakistan</option>
+              <option value="Palestine">Palestine</option>
+              <option value="Panama">Panama</option>
+              <option value="Paraguay">Paraguay</option>
+              <option value="Peru">Peru</option>
+              <option value="Philippines">Philippines</option>
+              <option value="Poland">Poland</option>
+              <option value="Portugal">Portugal</option>
+              <option value="Qatar">Qatar</option>
+              <option value="Romania">Romania</option>
+              <option value="Russia">Russia</option>
+              <option value="Rwanda">Rwanda</option>
+              <option value="Saudi Arabia">Saudi Arabia</option>
+              <option value="Senegal">Senegal</option>
+              <option value="Serbia">Serbia</option>
+              <option value="Slovakia">Slovakia</option>
+              <option value="Slovenia">Slovenia</option>
+              <option value="South Africa">South Africa</option>
+              <option value="South Korea">South Korea</option>
+              <option value="Spain">Spain</option>
+              <option value="Sri Lanka">Sri Lanka</option>
+              <option value="Sudan">Sudan</option>
+              <option value="Sweden">Sweden</option>
+              <option value="Switzerland">Switzerland</option>
+              <option value="Syria">Syria</option>
+              <option value="Taiwan">Taiwan</option>
+              <option value="Tajikistan">Tajikistan</option>
+              <option value="Tanzania">Tanzania</option>
+              <option value="Thailand">Thailand</option>
+              <option value="Tunisia">Tunisia</option>
+              <option value="Turkey">Turkey</option>
+              <option value="Turkmenistan">Turkmenistan</option>
+              <option value="Uganda">Uganda</option>
+              <option value="Ukraine">Ukraine</option>
+              <option value="Uruguay">Uruguay</option>
+              <option value="Uzbekistan">Uzbekistan</option>
+              <option value="Venezuela">Venezuela</option>
+              <option value="Vietnam">Vietnam</option>
+              <option value="Yemen">Yemen</option>
+              <option value="Zambia">Zambia</option>
+              <option value="Zimbabwe">Zimbabwe</option>
+              <option value="Other">Other</option>
+            </select>
+            <button type="button" id="country-submit" class="link-btn">continue</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Country-specific Donate Options + ASCII Art -->
+      <section class="layer" id="options-stage" aria-label="Donate options">
+        <canvas id="canvas-stage"></canvas>
+        <div class="options-panel">
+          <h2 class="options-heading" id="options-heading"></h2>
+          <ul class="options-list" id="options-list"></ul>
+          <p class="options-outro" id="options-outro"></p>
+        </div>
+      </section>
+
+      <!-- 3. QR Code Stage (UPI / Wise) -->
+      <section class="layer" id="qr-stage" aria-live="polite">
+        <p class="qr-caption" id="qr-caption"></p>
+        <img class="qr-img" id="qr-img" src="" alt="Payment QR code" />
+        <a class="link-btn qr-download" id="qr-download" href="" download="">or download the qr image!</a>
+      </section>
     </div>
+
     <script src="/sfx.js"></script>
     <script>
       const stage = document.getElementById('page-stage');
-      const wrap = document.getElementById('wrap');
       const homeLink = document.getElementById('home-link');
-      const target = document.getElementById('typed');
+      const introStage = document.getElementById('intro-stage');
+      const outputEl = document.getElementById('typed-output');
       const arrowEl = document.getElementById('next-arrow');
-      const scenes = [
-        { text: 'on it building boss... TwT', mode: 'advance' },
-        {
-          prefix: 'checkout ',
-          linkLabel: 'about me',
-          href: '/about.html',
-          suffix: ' ^^',
-          mode: 'link',
-        },
-      ];
-      let sceneIdx = 0;
-      let isTyping = false;
-      let sceneDone = false;
-      let typeTimer = null;
+      const countryPicker = document.getElementById('country-picker');
+      const countrySelect = document.getElementById('country-select');
+      const countrySubmit = document.getElementById('country-submit');
+
+      const optionsStage = document.getElementById('options-stage');
+      const canvas = document.getElementById('canvas-stage');
+      const ctx = canvas.getContext('2d');
+      const optionsHeading = document.getElementById('options-heading');
+      const optionsList = document.getElementById('options-list');
+      const optionsOutro = document.getElementById('options-outro');
+
+      const qrStage = document.getElementById('qr-stage');
+      const qrCaption = document.getElementById('qr-caption');
+      const qrImg = document.getElementById('qr-img');
+      const qrDownload = document.getElementById('qr-download');
+
+      const scrambleGlyphs = ['.', ':', ';', '+', '*', '#', '%', '@'];
+      const asciiLines = ["                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                                                                                                                                                                                ", "                                                                                                                                                                                                                                                      :::::::                                                                                                                                                   ", "                                                                                                                                                                                                                           :-=+******+-:+**########%%%%%%%%%%%%%%#*+-:                                                                                                                                          ", "                                                                                                                                                                                                                      :=*#*****+=--=***********************####%%%%##%##*-                                                                                                                                      ", "                                                                                                                                                                                                                    =*#**+- :=-+*##********##%%%%%%%%%%%%%%%######*##%%#*#%%#=:                                                                                                                                 ", "                                                                                                                                                                                                                 :+*##-   :*####%#***#####********************##%%%##*+++-  :-+#*-                                                                                                                              ", "                                                                                                                                                                                                                =*##=    :#%%%##%#**#****#########*******#######%%##%%%%#**=:     :=+:                                                                                                                          ", "                                                                                                                                                                                                               =*#%#:    *%#####**###############******************#####%%%%%*+:                                                                                                                                ", "                                                                                                                                                                                                              -*%%%#--#+###################*************************#*******##%##*+:                                                                                                                            ", "                                                                                                                                                                                                              +*%%%#==#%%%%%###*##############################*******###********#%#+                                                                                                                            ", "                                                                                                                                                                                                              =*%%#%*##########*######**********##############*********####*******###*=                                                                                                                         ", "                                                                                                                                                                                                              :*#%#############*#####***********####################*****###*******####%#+                                                                                                                      ", "                                                                                                                                                                                                              :*#%#%%%###############****************#################*****###*********#%%%*:                                                                                                                   ", "                                                                                                                                                                                                            :+####%%%################**************************########*****###********###%%%%=                                                                                                                 ", "                                                                                                                                                                                                           :###*#%%%#########**####*********************************##*#**########******###%%%%%=                                                                                                               ", "                                                                                                                                                                                                          -%#+*%%%#*##*####***##***********************************####*##**###%####****###%#*=%%#:                                                                                                             ", "                                                                                                                                                                                                         -#*=#%%%#****####****#*******#*******########***################*#**########****#####*:-#%*                                                                                                            ", "                                                                                                                                                                                                        :**=*%%%******##*****#**+******##***#*############################*#**#########**######*  =%*                                                                                                           ", "                                                                                                                                                                                                        -#+##%%******##*****##*++*******##****########################%#%###***####%###***#####%*   +%:                                                                                                         ", "                                                                                                                                                                                                        +###%#*****+##******#*++*************#####################%%%###%%####*#####%##***#####%%-   :*:                                                                                                        ", "                                                                                                                                                                                                       :#%###***#***#*******#*++*************#######***#############%%%###%%%#%**###%%##**######%#     =:                                                                                                       ", "                                                                                                                                                                                                       =%###***#**+*#******#*++*************##########**#####*#########%%%##%%%%#####%%#***######%+     -:                                                                                                      ", "                                                                                                                                                                                                      :#%##***#****#******+#++**************##################*+###########%##%%%#####%%%#*######%%= :                                                                                                          ", "                                                                                                                                                                                                     :#%%#***#*****#*+*****#++***************#*################*+#####%%%%%#####%%####%%#%#*######%%*+                                                                                                          ", "                                                                                                                                                                                                     +%%##***#*****#*++++**#++****************#*#################=**##=-=*#%%%#%%%%####%%#%#######%%%%#-                                                                                                        ", "                                                                                                                                                                                                    -%%%%***##********+++**#++****************#*#################*++###=:::=*%%%#%%%###%%##%######%#%%%##*+=-:::=: ::                                                                                           ", "                                                                                                                                                                                                    #%%%%***##*****+***++**#++***********#******##########***#*+*#+: :**:    :=*%%%%%###%%#%%#####%%++#%#######*#**=-                                                                                           ", "                                                                                                                                                                                                   -%%###***###****+***++**#++***********#*****#*%#####*###++*#+-+#-:-*#=:      :=##%%##%%##%%####%%#%##%####%+:                                                                                                ", "                                                                                                                                                                                                   *%#-##***###****+***++*##+*#**********#*****#*#####***##+=-##==##+=+##-        :-*#%##%#*%%##%#%%##%##%#######=                                                                                              ", "                                                                                                                                                                                                  =@%=:#***#####***+***++*##+*#***********#****######***+*##: -########%#*:       -+==%%#%%##%#%%%#%%*%#*%%###%%#*#*:                                                                                           ", "                                                                                                                                                                                                  #%#:-****#####***+*+*****#**#***********##****#*#*#%+-: -#+:-+#######%##-      ==:=#%%##%%#%%#%%#%*-#%+#@#*#%%%%#*%#:                                                                                         ", "                                                                                                                                                                                                 :@%+:=#***#####***+*******#***#*********###****###*+##:---*####%####%####*:    *+=+####%#%%%%%#%%##*:*%##@%#**##***+*@@%+:                                                                                     ", "                                                                                                                                                                                                 +@#*:*#***%####*****#*****##**##*********###****#**##%*+++*####%%###@%####:  -*--#*##**%%#%%%#+#%###:-#%%%%###*#***+++*#@@@%%#+:                                                                               ", "                                                                                                                                                                                                 #@+:-##***%#####***+#*****##**##*********###*##*#+++==*****####%%##%%%%###=:*+-=#=%%%**%%#%%%#-+%%%#-:+%%%@%%####***++++**++- :=#=                                                                             ", "                                                                                                                                                                                                 #@- =%#***%#%%%#*#*+*###**###*##**#*****#######***-==#-#**#####%%%#%#%%%###*=:=++##++**=#*#%%#:+%#%*---%%%*#%####****++++**++:  +#*+=-:                                                                        ", "                                                                                                                                                                                                -#@- +%***#%%%%%%###**####*###**##*#*****#######**#**#%-:#######%%%###%%%#+#=-+-*#*=+++==*+%%%#-*##%*--=#%#++###%%*****++++**++:  *%#####*+:                                                                    ", "                                                                                                                                                                                                -=@-:%%**#%%%%%%%%##*+*######%**###*#*****%#%%*##**%%%#-::#######%%%###%%#:+++-*#-::-=-:-==%%%#=###%#--=##=*++*#%#++++*+++++**++  :%#%########****##%#=-=                                                       ", "                                                                                                                                                                                                ::%#%%%#*#%%%%%%%%###**######%#*###*##****##%%###**%%%#-::-####%#%%%###%#%::#-++-:--:   -:-*%%#*#*###=--#+-#+++*##+++++++++++***+  :%##########%%#%%@@@@%*-:                                                    ", "                                                                                                                                                                                                = *@@%@###%%%%%%%%%###*#######%*####*#*****%#%%##**#%%#-:  =###%##%%%##%*%- =+-  :      : -=%###+=+##=--*=:**+++#%++++++++++++**+=  +###############%%%%%%%%%#*=-:                                              ", "                                                                                                                                                                                                :-%@%%@###%%%%%%%%%%###*##%%##%#*######****#%%%###+#%%#-:   =###%##%%%#%+#= :+:           --#%#++:-+#+--+--+++++*#+++++++++++++**+-  *###############################*=:                                        ", "                                                                                                                                                                                                -%%%%%@##%%%%%%%@@%%#####%%%%%%%*####*###***%%%%##+#%%#-:    +#%%##%%%#%+*+  ==           - #%*-: :-**--=--+-+++**+++++++++++++++*=: :%#####################*****#%#****##*+-                                   ", "                                                                                                                                                                                               +%+-*+#@%%%%%@%%%%@%%%%##*#%%%%%%#*##%#*%####*%%%##**%%#-:     *#+%##%%#%+++  :+:          : *%+:   :*%-------=++**+++++++++++++++++=: -%#################***************#%%%###########=                        ", "                                                                                                                                                                                           :-=%*: -+:#@%%%%%@%%%%%%%%%%###%%%%%%%##%%%##%#####%%%%#+%%*:     -:#+*###%#%*=+   =:            *%=:    +%=------=++**++++++++++++++++++-  *%###############************************########*-                      ", "                                                                                                                                                                                      :: :%@@@@@@@@#=*%%%%%%@%%%#%@%%%%%%#*%%%%%%##%%%%##%#%##*%%%%#%%=:  :+=--=%-####%#*=+   -:            +#=     =%=------=++#+++++++++++++++++++=- :%###############*****************#*******########*-                     ", "                                                                                                                                                                                    =@@@*:*@@@@@@@@@@@@@%%%%@%@%%%@%%%%%%%##%%%%%%##%%%%##%#%###%%%%%#-:-*==-:::#=+###%##==:                =#-     -%=-------++*++++++++++++++++++++=  :#############****************************########*:                    ", "                                                                                                                                                                                  -%@@@@##############%#####@%%%@@@%%%%%%%%##%%%%%%#%%%%%##%%%####%%%*=*=-:::-=*%*:*##%##==::::             -+:     -%--------++*+++++++++++++++++++++-  =############******************************#######*:                   ", "                                                                                                                                                                                 #@@@@@@####################@@%##%%%%%%%%%%%##%%%%%%%%%%%%##%%%###%%%#=-:::==*%#=+:+##%%#+-:::::            :-      -%=-------==++++++++++++++++++++++=:  =###########*****************************#########:                   ", "                                                                                                                                                                                 :*#########################@%%###%%%#%%%%%%%%%%%%%%#%%%%%%%%%%%%#%%%#-::==*+#+++++-##%%#+::::::::           :-:    +#=======+*#*++++++++++++++**++++++===-+#########*****************************##########:                   ", "                                                                                                                                                                                -###%######################@%#%##%%%#%%@%%%%%%%%%%%%%%%%%%##%%%%%#%#%%*=-#%*##+=:=#:##%%%*  :::::::::        --     *#=-:-===####*+++++++++++****+++++++===+*########*****************************#########%-                   ", "                                                                                                                                                                               =@##@@@#####################%#####%%####%@%%%%%%%%%%%%#%#%%%##%%%@%%%%%%%%##*++=::-#:*#%%%=                 :--:     **-:::::-++=+++++++++++++++++++++++++===*########*********************###**#############-                   ", "                                                                                                                                                                               -%%@@%###################%%@@@@@@@%######%@%%%@%#%%%@%%###%%%%##%%%@@%%%%*-=++--: :*:+#%%#:                :-::      #*:::-=::----  :::::::::::--=+++++++++==#+#########******************###*###############:                   ", "                                                                                                                                                                               =@@@@###########################%%%%%@@@@@@@@@%#%%%%@@@%%%#%%######%%@@%@@%%*=:    =:-#%%*               ::::       :#*:::=====:  :::: ::::::::  =###*++++*+==%*#########***************###**###############*                    ", "                                                                                                                                                                               -#%@%@%%###############################%%###@@#%%%%%%%%@@@%##%@%%###%@@@@%%%%*=--: -:-##%-            :==::         -#+::: :::::::::::::::::::  ::-+%#**+***+=+%##########*************#######%##%########%%+                    ", "                                                                                                                                                                               :##%@%##%%@@@@%%############################@%###%%%%%%%%%%@@%%%%%%%%#######%%%%#*---=###==:  ::     :-            :##-:::                          +%#******+=*%###########*********########%%%%########%%%=                    ", "                                                                                                                                                                                +@@%@@%####%@@@@@@@@@@@@@%%%%#############%%#######%%%%@%@@%%%%%@@%%%%####%%%%%###**#%%#+=::::                 :-*%#-::::::                     ::+%#%*******+=#%############******#####****#%%#########%%%-                    ", "                                                                                                                                                                                 -#@@@@@@%##@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%@@@@@@@@@@@@@@@@@@@@@@#%%@@@@%%%%#**+-           ::-=+#*+*+-::::    ::::                   +-***********+==%%#############**#%####******%%####%###%%%#:                    ", "                                                                                                                                                                                  :%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@@@@@@@@@@@@@@@@@@@@@@@@@%#*%@%#****+****##****+++-:-::::::::::::     :::::               =%*************+==%###############%####******#%##%%%%##%%%%#                     ", "                                                                                                                                                                                    -#@@@@@@@@@@@@@@@@@%%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%@%@@@@@@@@@@@@%++***+++++++++++++:::::::::::::::::::      ::::           :=#**##***********+==%############%%#%%#*******%#%%%%%##%%%%%*                     ", "                                                                                                                                                                                      ::=#@@@@@@@@@@@@@@@@%###########%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@@%####%@%%@@@@@@@#*++++++==++++-::-::::::::::::::::::       ::-*-       :=%**#%##***********+==*#########%%%%%###*****#%##%%%%##%%%%%%+                     ", "                                                                                                                                                                                          ::-+#@@@@@@@@@@@@@@@@@@@%######################################%%%@@@@@@@@@@@%*++=====+-:::::::::::::    :::::::-        ::-+- --::+#%#%%%#%###********===*#######%%%%%############%%%%##%%%%%%%+                     ", "                                                                                                                                                                                              :---#@@@@@@@@@@@@@@@@@@@@@@@@%%%#############%%@@@@@@@@@@@@@@@@@@@@@%@@@@+*%+=-=+=:::::--::::::::    :::: :: :-        ::::::=+-+***+*#%%%#********+===*####%%%%%%##########%%%%%%##%%%%%%%%=                     ", "                                                                                                                                                                                                 ::--+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%@@@#*%@%#+====--:::::::::::::    : ::: -- :-:        :::::-++***++%%%##********+==+#####%%%%###########%%%%%%%%%%%%%%%%%-                     ", "                                                                                                                                                                                                    :::-=@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%%@@@@@@@@@%%%@@**===+#%@%#+=---:::::::::::      :::: -=: :-         :: :--=**=*%%###********===+#####%@%###########%%%#%%%%%%%%%%%%%%%-                    ", "                                                                                                                                                                                                        :-=*#@@@@%##%@@@@@@@@@@@@@@@@@@@@@@@%%%%%@@@@@@@@@@@@%%%@@*+===+######@@@%=:--:::::::::      ::::: -+: :-:        ::::===++%**##********+====###%@@%###########%%%#%%%%%%%%%%%%%%%%%=                   ", "                                                                                                                                                                                                            :=%@@@@@%##%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%@*++*############%@@%+-::    ::::     :::::: -*- ::-:  :-:-+*##%#=#%#*#**********+===+##@@@%####%%####%%%%#%%%%%%%%%%@@@@@@@@%=                  ", "                                                                                                                                                                                                               :=*%@@@@%###%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%@%***#################%@@@%::  ::::     ::-:::: -*-   :-+**##*****#*%##************+===*%@@%#####%%####%%%%%%@%%%%%%@@@@@@@@@@@@@%+                ", "                                                                                                                                                                                                                   :-=*%@@%###%%@@@@@@@@@@@@@@@@@@@@@@@@%%%@@%#+#################===+*#%*:::::::     :+%#==-  :*-:--=+****#**#%%###+******#***#*+==+#%%%####%@@####%%%%%%@%%%##%@@@@@@@@@@@@@@@@%+              ", "                                                                                                                                                                                                                        ::-+#%%###%@@@@@%%@@@@@@@@@@@%%%%@@@%*##################+=+======-:            :==*#******-=********+%%*##***********#**===*#%@%#%#%@@%###%%%%%%@%%%##%@@@@@@@@@@@@@@@@%@@%=            ", "                                                                                                                                                                                                                               :=**###%@@%#####%@@@%%%%@@@@%%%*####%%%##########+===**+=:             :::*######++=*###*#%%#*#**#*########**##**===##@@%###@@@####%%%%%@@%%###@@@@@@%%@@@%@@@@@@@%@@%-          ", "                                                                                                                                                                                                                                    :=**#####%%%@%%%%@@%%%%%%%%##%%%%%%%#######*===%*:::              :+##********+:=+*++=-=+*################**=++##%@###%@@%##%%%%@@@@%%###@@@@@@%#@@@@#*@*%@@@%%%@@%-        ", "                                                                                                                                                                                                                                        :*###%@%%%%@%%%%%%%%%##%%%%%%%%%%##**+===*@@%%**=:          :  -#********=**-:==--=+*################**+*#@%#%##%%@@%###%%%@@@@%%###@@@@@@%@@@@@@*+@@@@@@@%%%@@@#:      ", "                                                                                                                                                                                                                                          +###*#@@@%%%%%%%%%%%%%%%%%%%%%##**====*@@@@%%@%***+-    ::::   =*******=+##++###*##################**++*@@@###%%@%###%%%@@@@%%##%@@@@@@%@@@@@@@@@@@@@@@@@%%%%@@@#:    ", "                                                                                                                                                                                                                                           :*#*--###%%%%%%%%%%%%%%%%%%%%##*=**=#@@@@%%@@@@%#**#*#*-        -*#%%%%%%%%%#*##################%***+:#@@@@%@%@%###%%%@@@@%%##@@@@@@@@@%%@@@@@@@@@@@@@@@@%%%%@@@@#:  ", "                                                                                                                                                                                                                                              ::+%%#%%%#%%%%%%%%%%%%%%%%%#***+#@@@@%%%@@@@@@@@%##%##%#- =#####%%%%%%%%%%%#################%%***-:%%%@@@%@@###%%%@@@@%%#%@@@@@@@@@##%%@@@@@@@@@@@@@@@@@%@@@@@@@#:", "                                                                                                                                                                                                                                                 :+%%%#####%%%%%%%%%%#%%%#*###%@%%%%@@@@@%@@@@@@@@@%%%%%%*:=*##%####%%####################%#**+:+%%#%@@@@%#%@%%@@@%%%#%@@@@@@@@%##%%@@@@@@@@@@@@@@@@@@@%%%%%@@@@", "                                                                                                                                                                                                                                                    -#%%%#####%%%%%%%#%%***##%%%%@%@@@@@@@@@@@@@@@@@@@%%%%%%%%%%%%%####***#%#############%%***= #%%%#%@@%##%%%%@@%%%#%@@@@@@@%###@@@@@@@@@@@@@@@@@@@@@@@@%%%%%%%", "                                                                                                                                                                                                                                                      -#%%%%######%%%%#**#**%@%%@@@@@@@%%%@@%%%@@@@@%%%%@%%%%%%%%%%%%%%%%%##############%%%***-:%%%%##%@@%#%%%@@%%##@@@@@@@@%##%@@@@@%@@@@@@@@@@@@@@@@@@@@%%%%%%", "                                                                                                                                                                                                                                                        -#%%%%######%#*##**=#%%%@%@@@@@@@%%%@%%%%%%%%%%%%%%%%%%%%%%##*=-+######%%%%%%%%%%%%***--%%%%%##%@@@@@@@%%#%@@@@@@@@%##@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%%%", "                                                                                                                                                                                                                                                          :*%%%%###%##+***+-+*++*##@@@@@@@%%%%%%%%%%%%%%%%%%%%%%%##%#***--#%%%%%%%%%%%%%%%%**#:=%%%%%###%@@@@@%%#%@@@@@@@%##%@@@@@@%@@@@@@@@@@@@@@@@@@@@@@@@@@%%", "                                                                                                                                                                                                                                                             =#%%%%#******=*#+    :+%@@@%%%%%%%%%%%%%%%%%%%%%%%%##*#%%%***=-#%%%%%%%%%%%%%#*** *%%%%@%###%@@@%%#%@@@@@@@%##%@@@@@@@@@@@@@@%@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                               :+#%%#####+**+        =%@@@%%%%%%%%%%%%%%%%**%%%%##***#%%#***+#%%%%%%%%%%%%#**+ #%%%@@####@@@%%#%@@@@@@@%##%@@@@@@@@@@@@@@%#@@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                  :+#**####=            +%@%%%%%%%%#####%%%%#*%%#+%#***#######%%%%%%%%%%%#***-:%%%%%%%##%%@@@@@@@@@@@%##%@@@@@@@@@@@@@@@@%##@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                       =#*+              :*%@@@@@@@%%%*#%*#%%:*%#=+*%#**#%#*####%%%%%%%%%#*** -%%%%%%%#%%@@@@@@@@@@@%##@@%%@@@@@@@@@@@@@@###@@@@@@@@@@@@@@@@@@@@", "                                                                                                                                                                                                                                                                          *+                 -*%%@@@@@#+*%%+##%%%#-:+%#**#%#:*%%%%%%%%%%@%%*+ :%%%%%%###@@@@@@@@@@@##%@@@@@@@@@@@@@@@@@@@###%@@@@@@@@@@@@%@@@@@@", "                                                                                                                                                                                                                                                                                                 -*%@%*#%**###%%#+#+: #%%#*%%::%%%%%%%%%%@%*+  #%%%%####@@@@@@@@@%##@@@@@@@@@@@@@@@@@@@@@###%%%@@@%%@@@@%%@@@@@@", "                                                                                                                                                                                                                                                                                                    -#%##%#**%*****#%: :#%%*#%*+##*#%%%%%@%*+  *%%%####%@@@@@@@@%#%@@@@@@@@@@@@@@@@@@@@@@###%@%@@%%%%@@@%%@@@@@@", "                                                                                                                                                                                                                                                                                                      :*%%%%*#%=%##**#= :*%%%%%%##**#%%%@@@#*  +%%%%##%%@@@@@%%##@@@@@@@@@@@@@@@@@@@@@@@@###%%%@%%%%%@@%%@@@@@@@", "                                                                                                                                                                                                                                                                                                         +%@%##%#%#%###*:-+%#%%%%##**%%%@%%#*  +%%%%%%%%%%@%###%@@@@@@@@@@@@@@@@@@@@@@@@@####%%@%%%%%%@%%%%@@@%%", "                                                                                                                                                                                                                                                                                                           -#%%%%@*-%%##**+%%%%%%#*%%@@%%%%#*: +%%%%%%%%@%%##%@@@@@@@@@@@@@@@@@@@@@@@@@@%####%%@%%%%%%%%%%%%@%%%", "                                                                                                                                                                                                                                                                                                              -%%%%#-%%%%%%%%%%%%#=:*%@%%%%%*- *%%%%%%@@@%##@@@@@@@@@@@@@@@@@@@@@@@@@@@@%####%%@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                                               :#%%=#+%%%%%%%%%%%###%%%%%%%#**=%%%%%@@@%%#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%####%%@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                                                :*%#::*%%%%%%%%%%%%%%%%%%%%%%%%%%%%@@@##%@@@@@@@%##%%%@@@@@@@@@@@@@@@@@@%####%%@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                                                 :#%%%#%%####%%%%%%%%%%%%%%%%%%%%+:-%@%@@@%%########%@@@@@@@@@@@@@@@@@@@%####%%@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                                                   *%%#=*%*+=#%%%%==*#%%%%%%%%%%%*+*%@@@@@%####%%@@@@@@@@@@@@@@@@@@@@@@@%###%%@@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                                       :=- : ----:  :+#%###--#%#=:  :=#%%%%%%%%########%%%@@@@@@@@@@@@@@@@@@@@@@@@%@@@@@%###%%@@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                          ::--==++***####**#######*-:-=+****###***###%%%%%%%%%############%%%@@@@@@@@@@@@@@@@@@@@@@@@@@@%###%%@@%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                       -=: +**########################%%%%%%%#####%@%%%%%%%%%%%################%@@@@@@@@@@@@@@@@@@@@@@@@@###%%@%%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                        -=: =-=##%######%%=*####%#%####%%%%@@@%#####%%%%%%%%%%%%%%################%@@@@@@@@@@@@@@@@@@@@@@###%%##%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                                ::-=+*#++==::*:+###@######@#########%####%%##########%%%%%%%%%%%%%%##################%@@@@@@@@@@@@@@%@@@@###%%*=%%%%%%%%%%%%%%%%", "                                                                                                                                                                                                                                                                   -   :::::         :=#+===:=+ -###%#######@%##########*#%%%##*****###%%%%%%%%%%%%%%######%%###########%@@@@@@@@@@@@@@@####%%%%%%%%%%%%%%%%%%%%"];
+      const rows = asciiLines.length;
+      const cols = 400;
+      const focusX = 0.78;
+      const focusY = 0.45;
+
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        const line = asciiLines[r];
+        for (let c = 0; c < cols; c++) {
+          const ch = line[c];
+          if (ch === ' ') continue;
+          const nx = c / cols;
+          const ny = r / rows;
+          const dist = Math.hypot((nx - focusX) * 1.1, ny - focusY);
+          const rand = Math.random();
+          cells.push({
+            r,
+            c,
+            ch,
+            start: 0.2 + dist * 1.45 + rand * 1.65,
+            duration: 0.65 + rand * 0.55,
+            seed: Math.floor(rand * scrambleGlyphs.length),
+          });
+        }
+      }
 
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -180,21 +581,91 @@
         tiltDir = sessionStorage.getItem('akuma_tilt_dir') || 'cw';
       } catch (_) {}
 
+      function isVirtualLandscape() {
+        const isTouchOrSmall = window.matchMedia('(pointer: coarse)').matches;
+        return isTouchOrSmall && window.innerHeight > window.innerWidth;
+      }
+
       function applyHorizontalOrientation() {
         stage.classList.remove('rotated-cw', 'rotated-ccw');
-        const isTouchOrSmall =
-          window.matchMedia('(pointer: coarse)').matches;
-        if (isTouchOrSmall && window.innerHeight > window.innerWidth) {
+        if (isVirtualLandscape()) {
           stage.classList.add(tiltDir === 'ccw' ? 'rotated-ccw' : 'rotated-cw');
         }
       }
 
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let charW = 6;
+      let lineH = 10.5;
+      let asciiRunning = false;
+      let startTime = null;
+      let lastElapsed = 0;
+      let asciiFinished = false;
+
+      function drawAsciiFrame(elapsed) {
+        lastElapsed = elapsed;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, cols * charW, rows * lineH);
+
+        const swayX = Math.sin(elapsed * 0.9) * (charW * 0.45);
+        const swayY = Math.cos(elapsed * 0.65) * (lineH * 0.35);
+
+        let allDone = true;
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+          if (elapsed < cell.start) {
+            allDone = false;
+            continue;
+          }
+          const t = Math.min(1, (elapsed - cell.start) / cell.duration);
+          if (t < 1) allDone = false;
+
+          const alpha = 1 - Math.pow(1 - t, 3);
+          let glyph = cell.ch;
+          if (t < 0.55) {
+            const idx = (cell.seed + Math.floor(elapsed * 12)) % scrambleGlyphs.length;
+            glyph = scrambleGlyphs[idx];
+          }
+          const wave = 0.96 + 0.04 * Math.sin(elapsed * 2.1 - cell.c * 0.035 - cell.r * 0.055);
+          const v = Math.round(255 * alpha * wave);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillText(glyph, cell.c * charW + swayX, cell.r * lineH + swayY);
+        }
+        return allDone;
+      }
+
+      function resize() {
+        applyHorizontalOrientation();
+        dpr = window.devicePixelRatio || 1;
+        const rotated = isVirtualLandscape();
+        width = rotated ? window.innerHeight : window.innerWidth;
+        height = rotated ? window.innerWidth : window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+
+        const baseFont = 10;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.font = `bold ${baseFont}px "Courier New", Courier, monospace`;
+        charW = ctx.measureText('@').width;
+        lineH = baseFont * 1.05;
+
+        const scaleX = width / (cols * charW);
+        const scaleY = height / (rows * lineH);
+        ctx.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, 0, 0);
+        ctx.font = `bold ${baseFont}px "Courier New", Courier, monospace`;
+        ctx.textBaseline = 'top';
+
+        if (startTime !== null && asciiRunning) drawAsciiFrame(lastElapsed);
+      }
+
       function updateTilt(dir) {
+        if (tiltDir === dir) return;
         tiltDir = dir;
         try {
           sessionStorage.setItem('akuma_tilt_dir', dir);
         } catch (_) {}
-        applyHorizontalOrientation();
+        resize();
       }
 
       let hasGravity = false;
@@ -214,14 +685,17 @@
         updateTilt(e.gamma < 0 ? 'cw' : 'ccw');
       });
 
-      applyHorizontalOrientation();
-      window.addEventListener('resize', applyHorizontalOrientation);
+      resize();
+      window.addEventListener('resize', resize);
 
       function ensureAudio() {
         if (window.akumaSfx) window.akumaSfx.ensure();
       }
       function beep() {
         if (window.akumaSfx) window.akumaSfx.typeBeep();
+      }
+      function moveBeep() {
+        if (window.akumaSfx) window.akumaSfx.moveBeep();
       }
       function chime() {
         if (window.akumaSfx) window.akumaSfx.advanceChime();
@@ -257,7 +731,6 @@
           return [];
         }
       }
-
       function popNavReturn() {
         try {
           const stack = getNavStack();
@@ -271,21 +744,58 @@
       }
 
       const initialStack = getNavStack();
-      if (initialStack.length > 0) {
-        homeLink.innerHTML = '&lt; back';
-        homeLink.setAttribute('href', initialStack[initialStack.length - 1]);
+      const topDefaultLabel = initialStack.length > 0 ? '&lt; back' : '&lt; home';
+      const topDefaultHref = initialStack.length > 0 ? initialStack[initialStack.length - 1] : '/#menu';
+      homeLink.innerHTML = topDefaultLabel;
+      homeLink.setAttribute('href', topDefaultHref);
+
+      let currentView = 'intro'; // 'intro' | 'options' | 'qr'
+      let leaving = false;
+      let qrTypeTimer = null;
+      let qrTyping = false;
+      let optionsTypingPhase = null; // 'heading' | 'list' | 'outro' | null
+      let optionsHeadingTimer = null;
+      let optionsOutroTimer = null;
+      let optionsListTimers = [];
+      let lastClickAt = 0;
+      let justSkippedAt = 0;
+
+      function clearOptionsTypingTimers() {
+        clearTimeout(optionsHeadingTimer);
+        clearTimeout(optionsOutroTimer);
+        optionsListTimers.forEach((id) => clearTimeout(id));
+        optionsListTimers = [];
       }
 
-      let leaving = false;
-      function goHome(e) {
+      function goHomeOrBack(e) {
         if (e) e.preventDefault();
+        if (currentView === 'qr') {
+          clearTimeout(qrTypeTimer);
+          qrTyping = false;
+          lastClickAt = 0;
+          chime();
+          qrStage.classList.add('fade-out');
+          setTimeout(() => {
+            qrStage.classList.remove('active', 'fade-out');
+            qrImg.classList.remove('visible');
+            qrDownload.classList.remove('visible');
+            qrCaption.textContent = '';
+            currentView = 'options';
+            homeLink.innerHTML = topDefaultLabel;
+            homeLink.setAttribute('href', topDefaultHref);
+            optionsStage.classList.add('active');
+            asciiRunning = true;
+            requestAnimationFrame(renderAscii);
+          }, 350);
+          return;
+        }
         if (leaving) return;
         leaving = true;
         const target = popNavReturn() || '/#menu';
         chime();
         shatterElement(homeLink);
         setTimeout(() => {
-          wrap.classList.add('fade-out');
+          stage.classList.add('fade-out');
           setTimeout(() => {
             if (target === '/#menu' && window.self !== window.top) {
               window.parent.postMessage({ type: 'akuma-return-home' }, '*');
@@ -296,66 +806,61 @@
         }, 300);
       }
 
-      homeLink.addEventListener('click', goHome);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          goHome();
-        }
-      });
+      homeLink.addEventListener('click', goHomeOrBack);
 
-      requestAnimationFrame(() => wrap.classList.add('visible'));
+      // Intro script
+      const steps = [
+        {
+          text: 'You taking the initiative to donate this sensetive young soul means so much to me...',
+          mode: 'advance',
+        },
+        {
+          text: 'May I have the honours to know which country you are donating me from?',
+          mode: 'country',
+        },
+      ];
 
-      function finishScene(s) {
+      let stepIdx = 0;
+      let isTyping = false;
+      let stepDone = false;
+      let typeTimer = null;
+
+      function finishIntroStep(s, fromSkip = false) {
         clearTimeout(typeTimer);
         isTyping = false;
-        sceneDone = true;
+        stepDone = true;
+        lastClickAt = 0;
+        if (fromSkip) justSkippedAt = performance.now();
+        outputEl.textContent = s.text;
         if (s.mode === 'advance') {
-          target.textContent = s.text;
           arrowEl.classList.add('visible');
-          return;
+        } else if (s.mode === 'country') {
+          countryPicker.classList.add('active');
+          setTimeout(() => countrySelect.focus(), 60);
         }
-        target.textContent = s.prefix;
-        const a = document.createElement('a');
-        a.className = 'link-btn';
-        a.href = s.href;
-        a.textContent = s.linkLabel;
-        a.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (leaving) return;
-          leaving = true;
-          chime();
-          shatterElement(a);
-          setTimeout(() => {
-            wrap.classList.add('fade-out');
-            setTimeout(() => {
-              window.location.href = s.href;
-            }, 550);
-          }, 300);
-        });
-        target.appendChild(a);
-        target.appendChild(document.createTextNode(s.suffix));
       }
 
-      function playScene(idx) {
-        const s = scenes[idx];
-        target.textContent = '';
+      function playIntroStep(idx) {
+        const s = steps[idx];
+        outputEl.textContent = '';
         arrowEl.classList.remove('visible');
+        countryPicker.classList.remove('active');
+        lastClickAt = 0;
         isTyping = true;
-        sceneDone = false;
-        const full = s.mode === 'advance' ? s.text : s.prefix + s.linkLabel + s.suffix;
+        stepDone = false;
         let i = 0;
 
         function tick() {
-          if (i >= full.length) {
-            finishScene(s);
+          if (!isTyping) return;
+          if (i >= s.text.length) {
+            finishIntroStep(s);
             return;
           }
-          const ch = full[i++];
-          target.textContent += ch;
+          const ch = s.text[i++];
+          outputEl.textContent += ch;
           if (ch !== ' ') beep();
-          if (i >= full.length) {
-            finishScene(s);
+          if (i >= s.text.length) {
+            finishIntroStep(s);
             return;
           }
           let delay = 68;
@@ -363,32 +868,376 @@
           else if (ch === ' ') delay = 40;
           typeTimer = setTimeout(tick, delay);
         }
-        tick();
+        typeTimer = setTimeout(tick, 220);
       }
 
-      function advance(e) {
+      function advanceIntro(e) {
         if (leaving) return;
-        if (e && (e.target.closest('a') || e.target.closest('button'))) return;
-        ensureAudio();
-        const s = scenes[sceneIdx];
-        if (isTyping) {
-          finishScene(s);
+        if (
+          e &&
+          (e.target.closest('a') ||
+            e.target.closest('select') ||
+            e.target.closest('button'))
+        ) {
           return;
         }
-        if (sceneDone && s.mode === 'advance' && sceneIdx < scenes.length - 1) {
-          chime();
-          sceneIdx++;
-          playScene(sceneIdx);
+        ensureAudio();
+        const now = performance.now();
+        if (now - justSkippedAt < 380) return;
+
+        if (currentView === 'intro') {
+          const s = steps[stepIdx];
+          if (isTyping) {
+            if (now - lastClickAt <= 340) {
+              finishIntroStep(s, true);
+            } else {
+              lastClickAt = now;
+            }
+            return;
+          }
+          if (stepDone && s.mode === 'advance' && stepIdx < steps.length - 1) {
+            chime();
+            stepIdx++;
+            playIntroStep(stepIdx);
+          }
+          return;
+        }
+
+        if (currentView === 'options' && (optionsTypingPhase === 'heading' || optionsTypingPhase === 'list' || optionsTypingPhase === 'outro')) {
+          if (now - lastClickAt <= 340) {
+            finishCurrentOptionsTyping();
+          } else {
+            lastClickAt = now;
+          }
+          return;
+        }
+
+        if (currentView === 'qr' && qrTyping) {
+          if (now - lastClickAt <= 340) {
+            finishQrTyping();
+          } else {
+            lastClickAt = now;
+          }
         }
       }
 
-      document.addEventListener('click', advance);
-      document.addEventListener('keydown', (e) => {
-        if (['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
-        advance();
+      let menuBtns = [];
+      let menuReady = false;
+      let selectedOptIdx = 0;
+
+      function setSelectedOption(idx, withSound = false) {
+        if (!menuReady || !menuBtns.length) return;
+        const next = (idx + menuBtns.length) % menuBtns.length;
+        if (withSound && next !== selectedOptIdx) moveBeep();
+        selectedOptIdx = next;
+        menuBtns.forEach((btn, i) => btn.classList.toggle('selected', i === selectedOptIdx));
+      }
+
+      function openQrStage(src, altText, dlName) {
+        currentView = 'qr';
+        asciiRunning = false;
+        homeLink.innerHTML = '&lt; back';
+        homeLink.setAttribute('href', '#options');
+        optionsStage.classList.remove('active');
+        qrCaption.textContent = '';
+        qrImg.classList.remove('visible');
+        qrDownload.classList.remove('visible');
+        qrImg.src = src;
+        qrImg.alt = altText;
+        qrDownload.href = src;
+        qrDownload.setAttribute('download', dlName);
+        qrStage.classList.add('active');
+
+        const msg = 'scan the qr code below! ^^';
+        let i = 0;
+        qrTyping = true;
+        lastClickAt = 0;
+        function revealQrItems() {
+          qrTyping = false;
+          qrImg.classList.add('visible');
+          qrDownload.classList.add('visible');
+        }
+        window.finishQrTyping = function finishQrTyping() {
+          if (currentView !== 'qr' || !qrTyping) return;
+          clearTimeout(qrTypeTimer);
+          lastClickAt = 0;
+          justSkippedAt = performance.now();
+          qrCaption.textContent = msg;
+          revealQrItems();
+        };
+        function tickQr() {
+          if (currentView !== 'qr' || !qrTyping) return;
+          if (i >= msg.length) {
+            revealQrItems();
+            return;
+          }
+          const ch = msg[i++];
+          qrCaption.textContent += ch;
+          if (ch !== ' ') beep();
+          if (i >= msg.length) {
+            revealQrItems();
+            return;
+          }
+          let delay = 68;
+          if (ch === '!' || ch === '.') delay = 220;
+          else if (ch === ' ') delay = 40;
+          qrTypeTimer = setTimeout(tickQr, delay);
+        }
+        qrTypeTimer = setTimeout(tickQr, 220);
+      }
+
+      function populateOptions(country) {
+        const isIndia = country.toLowerCase() === 'india';
+        const items = [
+          isIndia
+            ? { label: 'UPI :3', type: 'qr', qrSrc: '/akumaupi.png', qrAlt: 'UPI QR Code', dlName: 'akumaupi.png' }
+            : { label: 'Wise :3', type: 'qr', qrSrc: '/akumawise.png', qrAlt: 'Wise QR Code', dlName: 'akumawise.png' },
+          { label: 'Buy me a coffee!', type: 'link', href: 'https://buymeacoffee.com/akumaisgone' },
+          { label: 'Join my Patreon!', type: 'link', href: 'https://www.patreon.com/cw/akumaisgone' },
+        ];
+
+        optionsList.innerHTML = '';
+        optionsOutro.textContent = '';
+        menuBtns = [];
+        menuReady = false;
+        selectedOptIdx = 0;
+
+        items.forEach((opt, idx) => {
+          const li = document.createElement('li');
+          li.className = 'option-item';
+          const el = document.createElement(opt.type === 'link' ? 'a' : 'button');
+          el.className = 'option-btn';
+          if (opt.type === 'link') {
+            el.href = opt.href;
+            el.target = '_blank';
+            el.rel = 'noopener noreferrer';
+          } else {
+            el.type = 'button';
+          }
+          el.innerHTML = `<span class="menu-cursor">▶</span><span class="option-label">${opt.label}</span>`;
+          el.addEventListener('mouseenter', () => setSelectedOption(idx, true));
+          el.addEventListener('click', (e) => {
+            ensureAudio();
+            chime();
+            setSelectedOption(idx, false);
+            if (opt.type === 'qr') {
+              e.preventDefault();
+              openQrStage(opt.qrSrc, opt.qrAlt, opt.dlName);
+            }
+          });
+          li.appendChild(el);
+          optionsList.appendChild(li);
+          menuBtns.push(el);
+        });
+      }
+
+      const OPTIONS_HEADING_TEXT = 'Donate me from any of the options below! ^^';
+
+      function renderOutroFinal() {
+        const prefix = 'Make sure to give me your name and ';
+        const linkText = 'join my discord';
+        const suffix = ' for benifits!! ^^';
+        optionsOutro.textContent = prefix;
+        const a = document.createElement('a');
+        a.className = 'link-btn';
+        a.href = 'https://discord.gg/rGutHHQFy';
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = linkText;
+        a.addEventListener('mouseenter', moveBeep);
+        a.addEventListener('click', () => {
+          ensureAudio();
+          chime();
+        });
+        optionsOutro.appendChild(a);
+        optionsOutro.appendChild(document.createTextNode(suffix));
+        optionsTypingPhase = null;
+      }
+
+      function typeOptionsOutro() {
+        clearTimeout(optionsOutroTimer);
+        const prefix = 'Make sure to give me your name and ';
+        const linkText = 'join my discord';
+        const suffix = ' for benifits!! ^^';
+        const full = prefix + linkText + suffix;
+        optionsOutro.textContent = '';
+        optionsTypingPhase = 'outro';
+        lastClickAt = 0;
+        let k = 0;
+
+        function tickOutro() {
+          if (currentView !== 'options' || optionsTypingPhase !== 'outro') return;
+          if (k >= full.length) {
+            renderOutroFinal();
+            return;
+          }
+          const ch = full[k++];
+          optionsOutro.textContent += ch;
+          if (ch !== ' ') beep();
+          if (k >= full.length) {
+            renderOutroFinal();
+            return;
+          }
+          let delay = 68;
+          if (ch === '!' || ch === '.') delay = 220;
+          else if (ch === ' ') delay = 40;
+          optionsOutroTimer = setTimeout(tickOutro, delay);
+        }
+        optionsOutroTimer = setTimeout(tickOutro, 240);
+      }
+
+      function finishCurrentOptionsTyping() {
+        if (currentView !== 'options') return;
+        lastClickAt = 0;
+        justSkippedAt = performance.now();
+        if (optionsTypingPhase === 'heading') {
+          clearTimeout(optionsHeadingTimer);
+          optionsHeading.textContent = OPTIONS_HEADING_TEXT;
+          const listItems = Array.from(optionsList.querySelectorAll('.option-item'));
+          listItems.forEach((li) => li.classList.add('shown'));
+          menuReady = true;
+          setSelectedOption(0, false);
+          typeOptionsOutro();
+        } else if (optionsTypingPhase === 'list' || optionsTypingPhase === 'outro') {
+          clearOptionsTypingTimers();
+          const listItems = Array.from(optionsList.querySelectorAll('.option-item'));
+          listItems.forEach((li) => li.classList.add('shown'));
+          menuReady = true;
+          setSelectedOption(0, false);
+          renderOutroFinal();
+        }
+      }
+
+      function revealOptionsText() {
+        clearOptionsTypingTimers();
+        optionsHeading.textContent = '';
+        optionsOutro.textContent = '';
+        optionsTypingPhase = 'heading';
+        lastClickAt = 0;
+        let i = 0;
+        function tickHeading() {
+          if (currentView !== 'options' || optionsTypingPhase !== 'heading') return;
+          if (i >= OPTIONS_HEADING_TEXT.length) {
+            optionsTypingPhase = 'list';
+            const listItems = Array.from(optionsList.querySelectorAll('.option-item'));
+            listItems.forEach((li, idx) => {
+              optionsListTimers.push(setTimeout(() => {
+                moveBeep();
+                li.classList.add('shown');
+                if (idx === listItems.length - 1) {
+                  menuReady = true;
+                  setSelectedOption(0, false);
+                  typeOptionsOutro();
+                }
+              }, 160 + idx * 200));
+            });
+            return;
+          }
+          const ch = OPTIONS_HEADING_TEXT[i++];
+          optionsHeading.textContent += ch;
+          if (ch !== ' ') beep();
+          let delay = 68;
+          if (ch === '!' || ch === '.') delay = 220;
+          else if (ch === ' ') delay = 40;
+          optionsHeadingTimer = setTimeout(tickHeading, delay);
+        }
+        tickHeading();
+      }
+
+      function renderAscii(ts) {
+        if (!asciiRunning) return;
+        if (!startTime) startTime = ts;
+        const elapsed = (ts - startTime) / 1000;
+        const doneNow = drawAsciiFrame(elapsed);
+        if (doneNow && !asciiFinished) {
+          asciiFinished = true;
+          revealOptionsText();
+        }
+        requestAnimationFrame(renderAscii);
+      }
+
+      function submitCountry() {
+        const chosen = countrySelect.value;
+        if (!chosen) {
+          countrySelect.focus();
+          return;
+        }
+        ensureAudio();
+        chime();
+        shatterElement(countrySubmit);
+        populateOptions(chosen);
+
+        setTimeout(() => {
+          introStage.classList.add('fade-out');
+          setTimeout(() => {
+            introStage.classList.remove('active', 'fade-out');
+            currentView = 'options';
+            optionsStage.classList.add('active');
+            startTime = null;
+            asciiFinished = false;
+            asciiRunning = true;
+            resize();
+            requestAnimationFrame(renderAscii);
+          }, 450);
+        }, 300);
+      }
+
+      countrySubmit.addEventListener('click', submitCountry);
+      countrySelect.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && countrySelect.value) {
+          e.preventDefault();
+          submitCountry();
+        }
       });
 
-      setTimeout(() => playScene(0), 300);
+      document.addEventListener('click', advanceIntro);
+      document.addEventListener('dblclick', (e) => {
+        if (leaving) return;
+        if (
+          e.target.closest('a') ||
+          e.target.closest('select') ||
+          e.target.closest('button')
+        ) {
+          return;
+        }
+        ensureAudio();
+        if (currentView === 'intro' && isTyping) {
+          finishIntroStep(steps[stepIdx], true);
+        } else if (currentView === 'options' && (optionsTypingPhase === 'heading' || optionsTypingPhase === 'list' || optionsTypingPhase === 'outro')) {
+          finishCurrentOptionsTyping();
+        } else if (currentView === 'qr' && qrTyping && window.finishQrTyping) {
+          window.finishQrTyping();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          goHomeOrBack(null);
+          return;
+        }
+        if (currentView === 'options' && menuReady) {
+          if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            e.preventDefault();
+            setSelectedOption(selectedOptIdx + 1, true);
+            return;
+          }
+          if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            setSelectedOption(selectedOptIdx - 1, true);
+            return;
+          }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            menuBtns[selectedOptIdx].click();
+            return;
+          }
+        }
+        if (document.activeElement === countrySelect) return;
+        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || e.repeat) return;
+        advanceIntro();
+      });
+
+      requestAnimationFrame(() => stage.classList.add('visible'));
+      setTimeout(() => playIntroStep(0), 280);
     </script>
   </body>
 </html>
